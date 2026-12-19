@@ -1,0 +1,10 @@
+.mobile{padding:24px;border-radius:38px;border:7px solid #18191e}
+.mobile section{margin:10px 0}
+.mobile .progress{background:var(--a);color:var(--bg);border-radius:30px;padding:26px}
+.progress h2{font-size:32px;margin:4px 0}
+.ring{border-radius:50%;background:radial-gradient(closest-side,var(--a) 80%,transparent 81%),conic-gradient(#d3fd8a var(--percent),#ffffff30 0);width:90px;height:90px;display:grid;place-items:center}
+.mobile .habit{padding:7px}
+.habit button:last-child{font-size:22px;color:var(--a)}
+.mobile nav{margin-top:25px;border-top:1px solid #8884;padding-top:12px}
+.chart{align-items:flex-end}
+.chart div div{width:28px;background:var(--a);border-radius:20px;margin-bottom:10px}

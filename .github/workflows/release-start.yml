@@ -1,0 +1,87 @@
+name: Start release
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Source branch name
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  queue: max
+
+jobs:
+  start:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Open release pull request
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ inputs.source }}
+        run: |
+          source_ref="refs/remotes/origin/$SOURCE"
+          if [[ -z "$SOURCE" || "$SOURCE" == master || "$SOURCE" == release/* ]] ||
+             ! git check-ref-format "refs/heads/$SOURCE" ||
+             ! source_sha=$(git show-ref --verify --hash "$source_ref"); then
+            echo "::error::Choose an existing source branch other than master or a release branch."
+            exit 1
+          fi
+
+          if git merge-base --is-ancestor "$source_sha" refs/remotes/origin/master; then
+            echo "::error::The source branch has no commits to release into master."
+            exit 1
+          fi
+
+          notes="$RUNNER_TEMP/release-notes.md"
+          version=$(git show "$source_sha:CHANGELOG.md" | python3 .github/scripts/release-notes.py "$notes")
+          tag="v$version"
+          branch="release/$tag"
+          marker=$(jq -nr --arg source "$SOURCE" '"<!-- release-source: \($source | @base64) -->"')
+
+          if git show-ref --quiet --verify "refs/tags/$tag"; then
+            echo "::error::Tag $tag already exists."
+            exit 1
+          fi
+
+          existing_pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --base master --head "$branch" \
+            --json url,body,headRepositoryOwner | jq -c --arg owner "$GITHUB_REPOSITORY_OWNER" \
+            'map(select(.headRepositoryOwner.login == $owner)) | .[0] // empty')
+          if [[ -n "$existing_pr" ]]; then
+            existing_marker=$(jq -r '.body | split("\n")[0] | rtrimstr("\r")' <<< "$existing_pr")
+            if [[ "$existing_marker" != "$marker" ]]; then
+              echo "::error::The release pull request for $tag belongs to a different source branch."
+              exit 1
+            fi
+            jq -r .url <<< "$existing_pr" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          release_ref="refs/remotes/origin/$branch"
+          if git show-ref --quiet --verify "$release_ref"; then
+            if [[ "$(git rev-parse "$release_ref")" != "$source_sha" ]]; then
+              echo "::error::Branch $branch already points to a different commit."
+              exit 1
+            fi
+          else
+            gh api --silent --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=refs/heads/$branch" -f "sha=$source_sha"
+          fi
+
+          body="$RUNNER_TEMP/release-pr.md"
+          printf '%s\n\n' "$marker" > "$body"
+          cat "$notes" >> "$body"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base master --head "$branch" \
+            --title "Release $tag" --body-file "$body" >> "$GITHUB_STEP_SUMMARY"

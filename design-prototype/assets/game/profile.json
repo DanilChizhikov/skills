@@ -1,0 +1,23 @@
+{
+  "platform": "game",
+  "brand": "Aster",
+  "screens": [
+    "World",
+    "Equipment",
+    "Pause"
+  ],
+  "platforms": [
+    "PC",
+    "Console",
+    "Mobile"
+  ],
+  "width": 1280,
+  "height": 720,
+  "colors": {
+    "a": "#e4be79",
+    "bg": "#101b27",
+    "ink": "#ffefd0",
+    "paper": "#1d3344"
+  },
+  "itemCount": 3
+}

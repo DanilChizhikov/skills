@@ -1,0 +1,4 @@
+interface:
+  display_name: "Interactive Prototype"
+  short_description: "HTML prototypes, design feedback, and UI specifications"
+  default_prompt: "Use $design-prototype to explore the current project and create an interactive prototype for review."

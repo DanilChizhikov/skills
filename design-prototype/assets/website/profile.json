@@ -1,0 +1,23 @@
+{
+  "platform": "website",
+  "brand": "Forma",
+  "screens": [
+    "Storefront",
+    "Catalog",
+    "Cart"
+  ],
+  "platforms": [
+    "Desktop",
+    "Tablet",
+    "Mobile"
+  ],
+  "width": 1280,
+  "height": 820,
+  "colors": {
+    "a": "#ae4524",
+    "bg": "#f6f2e9",
+    "ink": "#302821",
+    "paper": "#e7ddcb"
+  },
+  "itemCount": 3
+}

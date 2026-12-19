@@ -1,0 +1,22 @@
+name: Design prototype
+on:
+  push:
+    paths: ['design-prototype/**', '.github/workflows/design-prototype.yml']
+  pull_request:
+    paths: ['design-prototype/**', '.github/workflows/design-prototype.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.10'
+      - run: python -B design-prototype/scripts/validate.py

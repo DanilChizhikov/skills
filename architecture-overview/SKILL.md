@@ -1,16 +1,18 @@
 ---
 name: architecture-overview
-description: Explores a project and writes a single self-contained HTML architecture overview with SVG diagrams — context, components and layers, key flows, tech stack, and how to build, deploy and run it. Works with any language, stack and product type (backend service, web/mobile/desktop app, game, library, CLI, data pipeline), adapting through an optional project-context.md. Use for architecture diagrams, high-level overviews, onboarding docs, or system documentation.
+description: Explores a project and writes a single self-contained HTML architecture overview with interactive graphs — a layer map, key flows, system cards with class graphs, tech stack, build and run, and where the docs disagree with the code. Nodes can be dragged, searched and clicked for details and file paths; light and dark themes. Works with any language, stack and product type (backend service, web/mobile/desktop app, game, library, CLI, data pipeline), adapting through an optional project-context.md. Use for architecture diagrams, high-level overviews, onboarding docs, or system documentation.
 argument-hint: "[path to a module or subproject — defaults to the current project]"
 ---
 
 # Create an architecture overview
 
-The result is one HTML file that a new team member can open in any browser and understand how the system is built. Every statement in it comes from the project itself. A smaller, accurate overview beats a complete-looking one with invented content.
+The result is one HTML file that opens offline in any browser and explains how the system is built. Every statement in it comes from the project itself. A smaller, accurate overview beats a complete-looking one with invented content.
+
+You write two sources — `content.html` with the page text and `data.json` with the graphs — and `scripts/build.py` checks them and assembles the page with the styles, the graph renderer and Cytoscape.js inlined. Read [the sources format](references/data-format.md) before writing them.
 
 ## 1. Explore the project first
 
-Complete this step before choosing sections or writing any HTML.
+Complete this step before choosing sections or writing any file.
 
 1. **Scope.** Use the path from the arguments if given; otherwise the directory where the skill was invoked. In a monorepo, cover the current module and show its siblings only as neighbours. Keep the project directory separate from the skill installation directory. Read applicable agent instructions (CLAUDE.md, AGENTS.md, .agents) first.
 2. **Documentation.** Read the README, docs, architecture decision records, existing diagrams, and any previous overview this skill produced. Use `rg --files --hidden` with exclusions for .git, dependencies, caches and build outputs. Follow documentation links inside the repository.
@@ -18,11 +20,12 @@ Complete this step before choosing sections or writing any HTML.
    - manifests of any ecosystem — `package.json`, `*.csproj`/`*.sln`, `go.mod`, `Cargo.toml`, `pyproject.toml`/`requirements.txt`, `pom.xml`/`build.gradle`, `Package.swift`, `pubspec.yaml`, `CMakeLists.txt`, `composer.json`, `Gemfile`, game engine project settings;
    - entry points — `main` functions, server bootstrap, app delegates, scenes, CLI command definitions, exported package API;
    - module and layer boundaries — top-level folders, assemblies, packages, namespaces, and who imports whom;
+   - composition — DI containers and registrations, plugin loading, process or service boundaries;
    - external calls — HTTP clients, SDKs, database drivers and ORMs, message queues, caches, file and cloud storage;
    - configuration and delivery — environment files (names of variables only), Dockerfiles, compose files, IaC, CI/CD pipelines, store and release configs.
-4. **Findings.** Summarise for your own use: product type, purpose, users, components, flows, stack, deployment. Mark each item as **verified** (seen in code or config), **documented** (stated in docs only) or **assumed**. When docs and code disagree, the current code wins; note the discrepancy.
+4. **Findings.** Summarise for your own use: product type, purpose, users, layers, components, flows, stack, deployment. Mark each item as **verified** (seen in code or config), **documented** (stated in docs only) or **assumed**. When docs and code disagree, the current code wins; record the discrepancy with the document name for the docs-versus-code section.
 
-Never read or reproduce secrets: skip key files and credential stores, and show environment variables by name only.
+Never read or reproduce secrets: skip key files and credential stores, and show environment variables by name only. If credentials are committed in plain text, report that they exist and where, never their values.
 
 If the scope is ambiguous (several apps in one repository, no clear entry point) or a key fact cannot be found and changes the picture, ask the user with AskUserQuestion — or the host's equivalent interactive form that waits for a reply. Ask at most three questions in one round, offer concrete choices, and mark your recommendation. Otherwise proceed without asking.
 
@@ -31,86 +34,74 @@ If the scope is ambiguous (several apps in one repository, no clear entry point)
 Read `project-context.md` if it was provided or exists in the project root. The skill uses these fields when present:
 
 - **Output language** — the language of all text in the overview.
-- **Audience** — `engineers` (default: components, flows, stack in detail), `onboarding` (more context, how to run it locally), or `stakeholders` (purpose, users, high-level blocks; little stack detail).
-- **Output path** — where to write the file.
+- **Audience** — `engineers` (default: everything, including system cards), `onboarding` (more context and how to run it locally, fewer class details), or `stakeholders` (purpose, users, the layer map and key flows; no system cards).
+- **Output path** — where to write the HTML file.
 - **Sections** — sections to always include or always skip.
 
-Without `project-context.md`: write in the language of the user's request, for engineers, to `<project-slug>-architecture.html` in the root of the scope. If that file exists, update it in place and keep what is still true.
+Without `project-context.md`: write in the language of the user's request, for engineers. Keep the sources in `.agents/architecture/src/` and write `.agents/architecture/architecture.html`, unless the project already keeps generated docs elsewhere. If an overview exists, update its sources in place and keep what is still true. Check whether Git ignores the output directory and say so in the report; do not force-add ignored files.
 
 ## 3. Choose sections by product type
 
-Every overview has these sections, in this order:
+Every overview has, in this order:
 
-1. **Header** — project name and a one-line description.
-2. **At a glance** — 3–5 metric cards with countable facts only: modules, services, endpoints, screens, supported platforms, external integrations. Never invent SLAs, traffic, user counts, performance figures or business impact. Drop the row if there is nothing countable worth showing.
-3. **Context** — purpose, who uses it, and the problem it solves, as far as the project documents it. If nothing is documented, keep only what the code makes obvious and say so.
-4. **System architecture** — an SVG of layers or components and how they depend on each other.
-5. **Key flows** — 1–3 SVGs of the most important paths through the system (see the table below).
-6. **Tech stack** — languages, frameworks, major libraries, and infrastructure, with versions when the manifests pin them.
-7. **Build, deploy and run** — how it is built, where it runs or how it ships, prerequisites, and the commands to run it locally.
+1. **Header** — project name, one sentence on what it is, branch, commit and date, and badges for the main stack with versions from the manifests.
+2. **Overview** — a `grid` graph of the layers or modules as groups with their main members, the dependencies between them, and the external packages. Add `filters` and `search` once it has more than ~20 nodes.
+3. **Context** — purpose, who uses it, who changes it, as far as the project documents it. If nothing is documented, keep only what the code makes obvious and say so.
+4. **Key flows** — one to three graphs of the most important paths (see the table below), each with a paragraph on what triggers it and where it ends.
+5. **Tech stack** — languages, frameworks, major libraries and infrastructure, with versions when the manifests pin them.
+6. **Build, deploy and run** — how it is built, where it runs or how it ships, platforms, configuration switches, CI, tests, and the commands to run it locally.
+7. **Where the docs disagree with the code** — each item names the document and states what the code actually does; then risks and open questions found during exploration. Drop the section only if there is truly nothing.
 
-Then add the sections that fit the product type. A project can match several rows.
+Then add what fits the product type. A project can match several rows.
 
 | Product type | Key flows and extra sections |
 | --- | --- |
-| Backend service / API | Request flow from client to storage; external integrations; data stores and what each holds; async jobs and queues |
-| Web, mobile or desktop app | Top-level navigation and screens; client ↔ backend communication; local storage and sync; target platforms |
-| Game | Game loop and core systems; scenes or levels and transitions; asset pipeline; target platforms and input methods |
-| Library / SDK | Public API surface; extension points; internal layers; dependencies and supported runtimes |
+| Backend service / API | Request flow from client to storage; async jobs and queues; data stores and what each holds; external integrations |
+| Web, mobile or desktop app | App startup; navigation between top-level screens; client ↔ backend communication; local storage and sync |
+| Game | App startup; core game loop (`loop` layout); a session or match from start to result; scenes and their containers; asset pipeline |
+| Library / SDK | Public API surface; extension points; internal layers; supported runtimes |
 | CLI / developer tool | Command flow from input to output; configuration sources; files and services it touches |
-| Data / ETL / ML pipeline | Sources → processing stages → outputs; scheduling and orchestration; data stores |
-| Monorepo / platform | Map of packages or services and their dependencies; shared libraries; how they are deployed together |
+| Data / ETL / ML pipeline | Sources → stages → outputs; scheduling and orchestration; data stores |
+| Monorepo / platform | Map of packages or services and their dependencies; shared libraries; how they deploy together |
 
-Add **Quality attributes** (testing, observability, security, performance) only for what the project shows evidence of: test suites, monitoring and logging setup, auth and security configuration, benchmarks. Add **Risks and open questions** when exploration found real gaps, such as contradictions between docs and code, or unclear ownership.
+Optional sections when the project has them: **Composition** — DI containers, processes or deployable units and what each holds, as a `grid` graph; **Screens** — a table of screens with who opens them; **Data flow** — where configuration, saves and remote data enter and leave.
+
+**Systems and classes** (for `engineers` and `onboarding`): a card per subsystem with its base abstractions, main types and a class graph, plus how to extend it. Cover the systems a newcomer meets first and those that carry the core logic. Link each card from its node on the overview with `links`.
 
 Apply the **Sections** field from `project-context.md` last.
 
-## 4. Diagram conventions
+## 4. Write the sources
 
-Colour encodes the **role** of a component, never its technology. Use these roles consistently across all diagrams in the file:
+1. Initialise once, then edit the copied files: `python3 SKILL/scripts/build.py init --out OUT`, where `SKILL` is the directory containing this file and `OUT` the output directory. Use any Python 3.10+ (`python3`, `py -3` or `python`); no packages are needed.
+2. Replace every `TODO` in `OUT/src/content.html` and `OUT/src/data.json`. Delete starter sections and graphs that do not apply; add the ones you chose. The starter shows each building block once.
+3. Follow [the sources format](references/data-format.md) for markup, node kinds, layouts and system cards.
 
-| Role | Fill | Stroke | Examples |
-| --- | --- | --- | --- |
-| Entry point / client | `#4299e1` | `#2b6cb0` | UI, API gateway, CLI commands, public API, scene entry |
-| Core logic | `#ed8936` | `#c05621` | domain services, game systems, processing stages |
-| External service | `#9f7aea` | `#6b46c1` | third-party APIs, platform services, other teams' systems |
-| Storage / state | `#48bb78` | `#2f855a` | databases, caches, files, save data, outputs |
-| Configuration | `#f59e0b` | `#d97706` | config files, feature flags, settings |
-| Tooling / infrastructure | `#718096` | `#4a5568` | build, CI/CD, hosting, monitoring |
-| Risk / warning | `#e53e3e` | `#c53030` | known problems, deprecated parts |
+Graph rules:
 
-- **Legend:** list only the roles the diagrams actually use.
-- **Size:** at most about 12 nodes per diagram. Split anything larger into an overview diagram plus a detailed one.
-- **Nodes:** a bold name, the technology on the second line, and 1–3 short facts. Use the names from the code.
-- **Arrows:** label each with what moves along it (request, event, file, frame data), not with a verb like "calls". Use solid lines for synchronous calls and dashed lines for async, optional or scheduled paths.
-- **Layout:** main flow left to right or top to bottom. Arrows start and end on box edges and do not cross boxes.
-- **Text fit:** estimate text width as `0.6 × font-size × characters` and size each box so its text fits with padding. Boxes must not overlap. Fit the `viewBox` to the content instead of leaving large empty areas.
-- **Markup:** `<marker>` ids are unique within the page (prefix them per diagram). Every `<svg>` has `role="img"` and a `<title>` describing the diagram.
+- **Real names.** Labels use the names from the code. Each node that maps to a file or folder has its `path`, and an `info` of one to three sentences with code names in backticks.
+- **Roles, not technologies.** Pick the node `kind` by what the component does. Use `risk` for parts with known problems.
+- **Edges say what moves.** Label an edge with the method, event, data or condition behind it. Dash optional, asynchronous and conditional edges.
+- **Size.** Overview up to ~70 nodes with filters and search; flow graphs up to ~25; class graphs up to ~15 nodes. Split anything larger.
+- **No invented facts.** Every count, version, integration and relationship traces back to something found in step 1. Never invent SLAs, traffic, user numbers or business figures.
 
 ## 5. Language
 
-Write every heading, label, card and sentence in the output language. The templates use English headings (`At a glance`, `Context`, `System architecture`, `Key flows`, `Tech stack`, `Build, deploy and run`, legend labels); translate them. Set `<html lang>` accordingly. Code names, file paths, commands and product names stay as they are.
+Write every heading, paragraph, label, `info` and table cell in the output language; set `lang` in `data.json`. The renderer has interface strings for English and Russian; for any other language, translate the full `ui` dictionary listed in the format reference. Code names, file paths, commands and product names stay as they are.
 
-## 6. Build the file
+## 6. Build and verify
 
-1. Start from [assets/template.html](assets/template.html). Fill every `[PLACEHOLDER]`, uncomment the optional sections you chose, and delete everything else.
-2. Build diagrams from the snippets in [assets/components.html](assets/components.html). Change coordinates, sizes and text freely; keep the role colours.
-3. Keep the file self-contained: inline CSS and SVG only, with no external fonts, scripts, images or CDNs. It must render offline.
-4. Escape `<`, `>` and `&` inside text.
+Run `python3 SKILL/scripts/build.py build --out OUT`, adding `--output PATH` when the project context sets the output path. The build lists every problem at once; fix them all and run it again. `--draft` skips only the `TODO` check and is for previews.
 
-## 7. Verify and report
+Then check the page:
 
-Before reporting, check the file:
+- Open the file in a browser, or take a headless screenshot, with `?debug` appended to the URL. The console logs node and edge counts per graph; a `dropped:` warning means a broken reference.
+- Look at every graph: nodes do not pile up, labels are readable, groups make sense. Adjust `col`, `row`, `order` and `view` until they do.
+- Check the light and dark themes with `?theme=light` and `?theme=dark`, and a narrow window.
+- Click a few nodes: the details panel shows the right description and path, and "Open system" leads to the card.
 
-- No `[PLACEHOLDER]`, empty section, or leftover template comment remains.
-- The legend matches the colours used. Each SVG has a unique set of marker ids.
-- Every node lies inside its `viewBox`, no boxes overlap, and no text overflows its box.
-- Every metric, version and integration traces back to something you found in step 1.
+## 7. Report
 
-If a browser or screenshot tool is available, open the file and look at it, including at a narrow width. Fix anything that looks broken.
-
-Report:
-
-- the file path;
-- the sections included and the product type you chose;
-- the facts you inferred rather than verified, and anything you could not determine.
+- the HTML path, the sources path, and whether Git ignores them;
+- the product type you chose and the sections and graphs included;
+- the facts you inferred rather than verified, and anything you could not determine;
+- the main discrepancies between the docs and the code.

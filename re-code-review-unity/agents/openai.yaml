@@ -1,0 +1,4 @@
+interface:
+  display_name: "Re-Code Review Unity"
+  short_description: "Performs a follow-up expert code review for a Unity Mobile Game (C#). Verifies if previous review feedback was addressed and checks for new issues in the updated code."
+  default_prompt: "Use $re-code-review-unity for re-review code."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Review Unity"
+  short_description: "Performs an expert code review for a Unity Mobile Game (C#), focusing on GC allocations, mobile constraints, memory leaks, and architecture."
+  default_prompt: "Use $code-review-unity for review code."

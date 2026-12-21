@@ -1,0 +1,4 @@
+interface:
+  display_name: "PR Description"
+  short_description: "Structured pull request descriptions for QA and reviewers, from the branch diff and commits"
+  default_prompt: "Use $create-pr-description to write a pull request description for the current branch."

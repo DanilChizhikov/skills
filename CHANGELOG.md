@@ -9,3 +9,4 @@
 - Turn an approved prototype into a `DESIGN.md` implementation specification with matching HTML and JSON snapshots.
 - `code-review-unity` and `re-code-review-unity` review C# changes in Unity projects and re-review the fixes.
 - `code-review-dotnet` and `re-code-review-dotnet` review C# changes in .NET projects and re-review the fixes. Stack-specific checks for ASP.NET Core, EF Core, workers, desktop UI, libraries, and Native AOT turn on through `project-context.md`.
+- `create-pr-description` writes a structured pull request description from the branch diff for any language and stack: what QA should check, risk areas, a reviewer summary, and a Mermaid diagram of structural changes. `--dev` writes a short format without the QA part. The output language and an optional team glossary are set through `project-context.md`.

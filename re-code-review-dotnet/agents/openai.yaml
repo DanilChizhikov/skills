@@ -1,0 +1,4 @@
+interface:
+  display_name: "Re-Code Review .NET"
+  short_description: "Performs a follow-up expert code review for .NET (C#) projects. Verifies if previous review feedback was addressed and checks for new issues in the updated code."
+  default_prompt: "Use $re-code-review-dotnet for re-review code."

@@ -80,7 +80,7 @@ Explore a project and write a single self-contained HTML page that explains its 
 
 The skill works with any language and stack. It picks the flows to draw by product type, including backend services, web, mobile and desktop apps, games, libraries, CLIs, and data pipelines. Everything on the page comes from the code and docs, and facts the skill inferred rather than verified are listed in its report. The agent writes the page text and the graph data, and a build script checks them and assembles the HTML.
 
-Without extra context, the skill writes in the language of your request, for engineers, to `.agents/architecture/architecture.html`, and keeps the editable sources next to it. To configure it, add a `project-context.md` with the output language, the audience (`engineers`, `onboarding`, or `stakeholders`), the output path, and sections to always include or skip.
+Without extra context, the skill writes the page in the language you write to the agent in, or in English when there is nothing to go by, for engineers, to `.agents/architecture/architecture.html`, and keeps the editable sources next to it. To configure it, add a `project-context.md` with the output language, the audience (`engineers`, `onboarding`, or `stakeholders`), the output path, and sections to always include or skip.
 
 In Codex, try this from your project directory.
 

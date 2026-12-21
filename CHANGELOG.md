@@ -7,3 +7,5 @@
 - `design-prototype` creates interactive HTML prototypes for desktop apps, websites, game interfaces, phones and foldables, and watches.
 - Preview prototypes through a local server or share them as standalone HTML. Attach comments to individual elements, revisit the screen and state of a comment, and export feedback as JSON.
 - Turn an approved prototype into a `DESIGN.md` implementation specification with matching HTML and JSON snapshots.
+- `code-review-unity` and `re-code-review-unity` review C# changes in Unity projects and re-review the fixes.
+- `code-review-dotnet` and `re-code-review-dotnet` review C# changes in .NET projects and re-review the fixes. Stack-specific checks for ASP.NET Core, EF Core, workers, desktop UI, libraries, and Native AOT turn on through `project-context.md`.

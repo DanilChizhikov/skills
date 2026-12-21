@@ -1,6 +1,6 @@
 # Skills for Developers
 
-Reusable skills for coding agents. Use `design-prototype` to try an interface in the browser, review it with element-level feedback, and turn an approved design into an implementation specification. Use the code review skills to review C# changes in Unity and .NET projects, then re-review the fixes. Use `create-pr-description` to write a short, structured pull request description for QA and reviewers from the branch diff.
+Reusable skills for coding agents. Use `design-prototype` to try an interface in the browser, review it with element-level feedback, and turn an approved design into an implementation specification. Use the code review skills to review C# changes in Unity and .NET projects, then re-review the fixes. Use `create-pr-description` to write a short, structured pull request description for QA and reviewers from the branch diff. Use `architecture-overview` to document how a project is built as a single HTML page with diagrams.
 
 ## Installation
 
@@ -16,6 +16,7 @@ To install another skill, pass its name instead.
 npx skills@latest add DanilChizhikov/skills --skill code-review-unity re-code-review-unity
 npx skills@latest add DanilChizhikov/skills --skill code-review-dotnet re-code-review-dotnet
 npx skills@latest add DanilChizhikov/skills --skill create-pr-description
+npx skills@latest add DanilChizhikov/skills --skill architecture-overview
 ```
 
 Choose your agent when prompted. To install from a local checkout, pass the checkout path in place of `DanilChizhikov/skills`. The prototype scripts use Python 3.10+ and require no additional Python packages.
@@ -72,6 +73,20 @@ Use $create-pr-description to write a pull request description for this branch.
 ```
 
 See the [skill instructions](create-pr-description/SKILL.md) for the full format.
+
+### `architecture-overview`
+
+Explore a project and write a single self-contained HTML page that explains its architecture: context, components and layers, key flows, tech stack, and how to build, deploy and run it. The diagrams are inline SVG and use colour for the role of each component, such as entry point, core logic, external service, or storage. The skill works with any language and stack. It picks the extra sections by product type, including backend services, web, mobile and desktop apps, games, libraries, CLIs, and data pipelines. Everything on the page comes from the code and docs, and facts the skill inferred rather than verified are listed in its report.
+
+Without extra context, the skill writes in the language of your request, for engineers, to `<project>-architecture.html` in the project root. To configure it, add a `project-context.md` with the output language, the audience (`engineers`, `onboarding`, or `stakeholders`), the output path, and sections to always include or skip.
+
+In Codex, try this from your project directory.
+
+```text
+Use $architecture-overview to create an architecture overview of this project.
+```
+
+See the [skill instructions](architecture-overview/SKILL.md) for the full process.
 
 ## Changelog and license
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Architecture Overview"
+  short_description: "Single-file HTML architecture overview with SVG diagrams, for any language and stack"
+  default_prompt: "Use $architecture-overview to explore the current project and create an architecture overview."

@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="[LANG]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>[PROJECT_NAME] — Architecture</title>
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 2rem;
+            min-height: 100vh;
+            color: #2d3748;
+        }
+
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.9em;
+            background: #edf2f7;
+            padding: 0.1em 0.35em;
+            border-radius: 4px;
+        }
+
+        pre {
+            background: #2d3748;
+            color: #f7fafc;
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin-top: 0.5rem;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            color: inherit;
+        }
+
+        /* ===== CONTAINER ===== */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 3rem;
+        }
+
+        /* ===== TYPOGRAPHY ===== */
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+        }
+
+        .note {
+            color: #718096;
+            font-size: 0.95rem;
+            margin: 0.5rem 0;
+        }
+
+        /* ===== SECTIONS ===== */
+        .section {
+            margin: 2.5rem 0;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .diagram-title {
+            font-size: 1.1rem;
+            color: #4a5568;
+            margin: 1.5rem 0 0.5rem;
+        }
+
+        /* ===== METRIC CARDS ===== */
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            color: white;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* ===== CARDS ===== */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .card {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.5rem;
+            overflow-wrap: anywhere;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .card h3 {
+            color: #667eea;
+            margin-bottom: 0.5rem;
+            font-size: 1.2rem;
+        }
+
+        .card ul {
+            list-style: none;
+            color: #4a5568;
+            line-height: 1.8;
+        }
+
+        .card ul li:before {
+            content: "→ ";
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        /* ===== TABLES ===== */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 0.6rem 0.8rem;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f7fafc;
+            color: #4a5568;
+            font-weight: 600;
+        }
+
+        /* ===== DIAGRAMS ===== */
+        .diagram-container {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 1rem 0;
+            overflow-x: auto;
+        }
+
+        svg {
+            width: 100%;
+            min-width: 640px;
+            height: auto;
+            display: block;
+        }
+
+        /* ===== LEGEND ===== */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #f7fafc;
+            border-radius: 12px;
+            justify-content: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 2px solid #2d3748;
+        }
+
+        .legend-line {
+            width: 32px;
+            border-top: 3px dashed #718096;
+        }
+
+        /* ===== FOOTER ===== */
+        footer {
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 2px solid #e2e8f0;
+            text-align: center;
+            color: #718096;
+            font-size: 0.9rem;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+
+            .container {
+                padding: 1.5rem;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .metric-grid,
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .diagram-container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER -->
+        <h1>[PROJECT_NAME]</h1>
+        <p class="subtitle">[ONE_LINE_DESCRIPTION]</p>
+
+        <!-- AT A GLANCE: countable facts only (modules, services, endpoints, screens, platforms, integrations).
+             Never invent SLAs, traffic or business figures. Delete the whole block if nothing is worth counting. -->
+        <div class="metric-grid">
+            <div class="metric-card">
+                <div class="metric-value">[NUMBER]</div>
+                <div class="metric-label">[WHAT_IS_COUNTED]</div>
+            </div>
+        </div>
+
+        <!-- CONTEXT -->
+        <div class="section">
+            <h2 class="section-title">Context</h2>
+            <div class="card-grid">
+                <div class="card">
+                    <h3>Purpose</h3>
+                    <ul>
+                        <li>[WHAT_THE_SYSTEM_DOES]</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>Users</h3>
+                    <ul>
+                        <li>[WHO_USES_IT_AND_HOW]</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>Boundaries</h3>
+                    <ul>
+                        <li>[WHAT_IS_IN_SCOPE_AND_WHAT_LIVES_ELSEWHERE]</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- SYSTEM ARCHITECTURE -->
+        <div class="section">
+            <h2 class="section-title">System architecture</h2>
+            <p class="note">[ONE_OR_TWO_SENTENCES_ON_THE_OVERALL_STRUCTURE]</p>
+            <div class="diagram-container">
+                <svg viewBox="0 0 1200 600" role="img" aria-labelledby="arch-title">
+                    <title id="arch-title">[DIAGRAM_DESCRIPTION]</title>
+                    <defs>
+                        <marker id="arch-arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                            <polygon points="0 0, 10 3, 0 6" fill="#2d3748"/>
+                        </marker>
+                    </defs>
+                    <!-- Layers / components from components.html -->
+                </svg>
+            </div>
+        </div>
+
+        <!-- KEY FLOWS: 1–3 diagrams; repeat the title + container pair per flow, with its own marker ids -->
+        <div class="section">
+            <h2 class="section-title">Key flows</h2>
+            <h3 class="diagram-title">[FLOW_NAME]</h3>
+            <div class="diagram-container">
+                <svg viewBox="0 0 1200 400" role="img" aria-labelledby="flow1-title">
+                    <title id="flow1-title">[DIAGRAM_DESCRIPTION]</title>
+                    <defs>
+                        <marker id="flow1-arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                            <polygon points="0 0, 10 3, 0 6" fill="#2d3748"/>
+                        </marker>
+                    </defs>
+                    <!-- Flow nodes and labelled arrows -->
+                </svg>
+            </div>
+        </div>
+
+        <!-- OPTIONAL SECTIONS: uncomment the ones that fit the product type, delete the rest.
+
+        <div class="section">
+            <h2 class="section-title">External integrations</h2>
+            <table>
+                <thead><tr><th>Service</th><th>Used for</th><th>Protocol / SDK</th><th>Where in code</th></tr></thead>
+                <tbody><tr><td>[NAME]</td><td>[PURPOSE]</td><td>[HOW]</td><td><code>[PATH]</code></td></tr></tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Data and state</h2>
+            <table>
+                <thead><tr><th>Store</th><th>Technology</th><th>Holds</th><th>Owned by</th></tr></thead>
+                <tbody><tr><td>[NAME]</td><td>[TECH]</td><td>[WHAT]</td><td>[COMPONENT]</td></tr></tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Public API</h2>
+            <div class="card-grid">
+                <div class="card"><h3>[ENTRY_POINT]</h3><ul><li>[WHAT_IT_OFFERS]</li></ul></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Screens and navigation</h2>
+            <div class="diagram-container"><svg viewBox="0 0 1200 400" role="img" aria-labelledby="nav-title"><title id="nav-title">[DIAGRAM_DESCRIPTION]</title></svg></div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Runtime loop</h2>
+            <div class="diagram-container"><svg viewBox="0 0 1200 400" role="img" aria-labelledby="loop-title"><title id="loop-title">[DIAGRAM_DESCRIPTION]</title></svg></div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Pipeline stages</h2>
+            <div class="diagram-container"><svg viewBox="0 0 1200 400" role="img" aria-labelledby="pipe-title"><title id="pipe-title">[DIAGRAM_DESCRIPTION]</title></svg></div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Quality attributes</h2>
+            <div class="card-grid">
+                <div class="card"><h3>[TESTING / OBSERVABILITY / SECURITY / PERFORMANCE]</h3><ul><li>[EVIDENCE_FROM_THE_PROJECT]</li></ul></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Risks and open questions</h2>
+            <div class="card-grid">
+                <div class="card"><h3>[TOPIC]</h3><ul><li>[WHAT_IS_UNCLEAR_OR_RISKY_AND_WHY]</li></ul></div>
+            </div>
+        </div>
+        -->
+
+        <!-- TECH STACK -->
+        <div class="section">
+            <h2 class="section-title">Tech stack</h2>
+            <table>
+                <thead><tr><th>Area</th><th>Technology</th><th>Version</th><th>Used for</th></tr></thead>
+                <tbody>
+                    <tr><td>[LANGUAGE / FRAMEWORK / LIBRARY / INFRASTRUCTURE]</td><td>[NAME]</td><td>[VERSION_OR_—]</td><td>[PURPOSE]</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- BUILD, DEPLOY AND RUN -->
+        <div class="section">
+            <h2 class="section-title">Build, deploy and run</h2>
+            <div class="card-grid">
+                <div class="card">
+                    <h3>Prerequisites</h3>
+                    <ul>
+                        <li>[TOOLCHAIN_SDK_ACCOUNTS]</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>Build and delivery</h3>
+                    <ul>
+                        <li>[HOW_IT_IS_BUILT_AND_WHERE_IT_RUNS_OR_SHIPS]</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>Run locally</h3>
+                    <pre><code>[COMMANDS]</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- LEGEND: keep only the roles used in the diagrams -->
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-box" style="background: #4299e1;"></div>
+                <span>Entry point / client</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-box" style="background: #ed8936;"></div>
+                <span>Core logic</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-box" style="background: #9f7aea;"></div>
+                <span>External service</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-box" style="background: #48bb78;"></div>
+                <span>Storage / state</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-box" style="background: #f59e0b;"></div>
+                <span>Configuration</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-box" style="background: #718096;"></div>
+                <span>Tooling / infrastructure</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-box" style="background: #e53e3e;"></div>
+                <span>Risk / warning</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-line"></div>
+                <span>Async / optional</span>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <footer>
+            <strong>[PROJECT_NAME] — Architecture</strong><br>
+            Generated: [DATE] · Source: [REPOSITORY_OR_PATH] [@ COMMIT_OR_VERSION]<br>
+            Technologies: [MAIN_TECHNOLOGIES]
+        </footer>
+    </div>
+</body>
+</html>

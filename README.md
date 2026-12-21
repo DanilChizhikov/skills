@@ -1,6 +1,6 @@
 # Skills for Developers
 
-Reusable skills for coding agents. Use `design-prototype` to try an interface in the browser, review it with element-level feedback, and turn an approved design into an implementation specification. Use the code review skills to review C# changes in Unity and .NET projects, then re-review the fixes. Use `kiss-review` to find unjustified complexity in a branch in any language. Use `create-pr-description` to write a short, structured pull request description for QA and reviewers from the branch diff.
+Reusable skills for coding agents. Use `design-prototype` to try an interface in the browser, review it with element-level feedback, and turn an approved design into an implementation specification. Use the code review skills to review C# changes in Unity and .NET projects, then re-review the fixes. Use `kiss-review` to find unjustified complexity in a branch in any language. Use `create-pr-description` to write a short, structured pull request description for QA and reviewers from the branch diff. Use `architecture-overview` to document how a project is built as a single HTML page with interactive graphs.
 
 ## Installation
 
@@ -17,9 +17,10 @@ npx skills@latest add DanilChizhikov/skills --skill code-review-unity re-code-re
 npx skills@latest add DanilChizhikov/skills --skill code-review-dotnet re-code-review-dotnet
 npx skills@latest add DanilChizhikov/skills --skill kiss-review
 npx skills@latest add DanilChizhikov/skills --skill create-pr-description
+npx skills@latest add DanilChizhikov/skills --skill architecture-overview
 ```
 
-Choose your agent when prompted. To install from a local checkout, pass the checkout path in place of `DanilChizhikov/skills`. The prototype scripts use Python 3.10+ and require no additional Python packages.
+Choose your agent when prompted. To install from a local checkout, pass the checkout path in place of `DanilChizhikov/skills`. The `design-prototype` and `architecture-overview` scripts use Python 3.10+ and require no additional Python packages.
 
 ## Available skills
 
@@ -87,6 +88,22 @@ Use $create-pr-description to write a pull request description for this branch.
 ```
 
 See the [skill instructions](create-pr-description/SKILL.md) for the full format.
+
+### `architecture-overview`
+
+Explore a project and write a single self-contained HTML page that explains its architecture: a map of layers and modules, key flows, cards for each subsystem with a class graph and how to extend it, the tech stack, how to build and run it, and where the docs disagree with the code. The graphs are interactive: drag nodes, zoom, search, filter layers, open a graph full screen, and click a node to see its description, file path and connections. Colour shows the role of each component, such as logic, UI, storage, configuration, or an external SDK. The page has light and dark themes and works offline, with [Cytoscape.js](https://js.cytoscape.org/) (MIT) built in.
+
+The skill works with any language and stack. It picks the flows to draw by product type, including backend services, web, mobile and desktop apps, games, libraries, CLIs, and data pipelines. Everything on the page comes from the code and docs, and facts the skill inferred rather than verified are listed in its report. The agent writes the page text and the graph data, and a build script checks them and assembles the HTML.
+
+Without extra context, the skill writes the page in the language you write to the agent in, or in English when there is nothing to go by, for engineers, to `.agents/architecture/architecture.html`, and keeps the editable sources next to it. To configure it, add a `project-context.md` with the output language, the audience (`engineers`, `onboarding`, or `stakeholders`), the output path, and sections to always include or skip.
+
+In Codex, try this from your project directory.
+
+```text
+Use $architecture-overview to create an architecture overview of this project.
+```
+
+See the [skill instructions](architecture-overview/SKILL.md) and [sources format](architecture-overview/references/data-format.md) for the full process.
 
 ## Changelog and license
 

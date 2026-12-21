@@ -1,6 +1,6 @@
 # Skills for Developers
 
-Reusable skills for coding agents. Use `design-prototype` to try an interface in the browser, review it with element-level feedback, and turn an approved design into an implementation specification. Use the code review skills to review C# changes in Unity and .NET projects, then re-review the fixes. Use `create-pr-description` to write a short, structured pull request description for QA and reviewers from the branch diff. Use `architecture-overview` to document how a project is built as a single HTML page with interactive graphs.
+Reusable skills for coding agents. Use `design-prototype` to try an interface in the browser, review it with element-level feedback, and turn an approved design into an implementation specification. Use the code review skills to review C# changes in Unity and .NET projects, then re-review the fixes. Use `kiss-review` to find unjustified complexity in a branch in any language. Use `create-pr-description` to write a short, structured pull request description for QA and reviewers from the branch diff. Use `architecture-overview` to document how a project is built as a single HTML page with interactive graphs.
 
 ## Installation
 
@@ -15,6 +15,7 @@ To install another skill, pass its name instead.
 ```sh
 npx skills@latest add DanilChizhikov/skills --skill code-review-unity re-code-review-unity
 npx skills@latest add DanilChizhikov/skills --skill code-review-dotnet re-code-review-dotnet
+npx skills@latest add DanilChizhikov/skills --skill kiss-review
 npx skills@latest add DanilChizhikov/skills --skill create-pr-description
 npx skills@latest add DanilChizhikov/skills --skill architecture-overview
 ```
@@ -59,6 +60,20 @@ After you push fixes, pass the previous review to the re-review skill.
 ```text
 Use $re-code-review-dotnet to re-review the latest commits. The previous review is above.
 ```
+
+### `kiss-review`
+
+Review the changes on the current branch for KISS: whether the complexity in the diff is justified by the actual requirements. The skill works with any language and stack. It determines the base branch, reads the whole change with its callers and configuration, and asks you about intent when the answer could change the verdict. Each finding is marked as PASS, QUESTIONABLE, OVERENGINEERED, or SIMPLIFY, and every proposed simplification comes with code in the project's language and its trade-offs. The report also lists the complex parts that should stay.
+
+Without extra context, the skill detects the stack from the repository and writes in the language of your request. To configure it, add a `project-context.md` to the project with the review language, the default base branch, the stack and platform, performance constraints, and deliberate architecture conventions such as layering or DI boundaries.
+
+In Codex, try this from your project directory.
+
+```text
+Use $kiss-review to review the changes on this branch against develop.
+```
+
+See the [skill instructions](kiss-review/SKILL.md) for the full criteria.
 
 ### `create-pr-description`
 

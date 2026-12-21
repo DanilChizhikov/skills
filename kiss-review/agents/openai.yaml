@@ -1,0 +1,4 @@
+interface:
+  display_name: "KISS Review"
+  short_description: "Reviews branch changes for unjustified complexity in any language and stack, with concrete simpler alternatives"
+  default_prompt: "Use $kiss-review to review the changes on the current branch for unnecessary complexity."

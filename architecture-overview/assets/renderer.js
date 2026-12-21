@@ -39,7 +39,7 @@
 			layoutGrid: 'Layout: grid',
 			layoutForce: 'Layout: force',
 			fullscreen: 'Full screen',
-			searchPlaceholder: 'Find a node: class or folder',
+			searchPlaceholder: 'Search nodes',
 			nothingFound: 'Nothing found',
 			wheelHint: 'Click the graph or hold Ctrl / ⌘ to zoom with the wheel',
 			noData: 'No data for graph',
@@ -98,7 +98,7 @@
 			layoutGrid: 'Раскладка: сетка',
 			layoutForce: 'Раскладка: силовая',
 			fullscreen: 'На весь экран',
-			searchPlaceholder: 'Найти узел: класс или папка',
+			searchPlaceholder: 'Поиск по узлам',
 			nothingFound: 'Ничего не найдено',
 			wheelHint: 'Чтобы менять масштаб колесом, кликните по графу или держите Ctrl / ⌘',
 			noData: 'Нет данных для графа',
@@ -198,7 +198,7 @@
 	}
 
 	function tint() {
-		return isDark() ? 0.3 : 0.16;
+		return isDark() ? 0.24 : 0.12;
 	}
 
 	function escapeHtml(s) {
@@ -294,8 +294,8 @@
 		style.push(
 			{ selector: 'node[kind="storage"]', style: { 'shape': 'barrel' } },
 			{ selector: 'node[kind="external"]', style: { 'shape': 'cut-rectangle' } },
-			{ selector: 'node[kind="actor"]', style: { 'border-style': 'double', 'border-width': 3.5 } },
-			{ selector: 'node[kind="risk"]', style: { 'border-width': 3 } },
+			{ selector: 'node[kind="actor"]', style: { 'border-style': 'double', 'border-width': 3 } },
+			{ selector: 'node[kind="risk"]', style: { 'border-width': 2.5 } },
 			{
 				selector: ':parent',
 				style: {
@@ -305,7 +305,7 @@
 					'text-halign': 'center',
 					'text-margin-y': -4,
 					'font-size': 13,
-					'font-weight': 600,
+					'font-weight': 500,
 					'color': muted,
 					'background-color': token('--group-bg'),
 					'background-opacity': 1,
@@ -328,7 +328,7 @@
 					'target-arrow-shape': 'triangle',
 					'arrow-scale': 0.9,
 					'curve-style': 'bezier',
-					'font-size': 10.5,
+					'font-size': 11,
 					'color': muted,
 					'text-background-color': bg,
 					'text-background-opacity': 0.92,

@@ -23,6 +23,19 @@ EDGE_KEYS = {"from", "to", "label", "dashed", "rel"}
 SYSTEM_KEYS = {"id", "layer", "title", "folders", "links", "summary", "extend", "others", "graph"}
 TOP_KEYS = {"lang", "title", "ui", "graphs", "systemLayers", "systems"}
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]*")
+LANG = re.compile(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*")
+UI_LANGS = {"en", "ru"}
+UI_TEXT = ("legendGroup", "legendDashed", "fit", "resetLayout", "layoutGrid", "layoutForce",
+           "fullscreen", "searchPlaceholder", "nothingFound", "wheelHint", "noData", "incoming",
+           "outgoing", "inside", "openSystem", "openNamed", "copyPath", "close", "theme", "systems",
+           "systemFilter", "system", "extend", "abstractions", "classes", "others")
+UI_GROUPS = {
+    "kinds": tuple(sorted(KINDS | {"group"})),
+    "classKinds": tuple(sorted(CLASS_KINDS)),
+    "relations": tuple(sorted(RELATIONS)),
+    "themeNames": ("auto", "light", "dark"),
+}
+UI_COLUMNS = 4
 PLACEHOLDER = re.compile(r"\bTODO\b")
 
 
@@ -144,6 +157,49 @@ def check_view(where, view, graph, errors):
         errors.append(f"{where}: layout 'columns' needs 'col' (and usually 'row') on nodes")
 
 
+def check_ui(data, errors):
+    lang = data.get("lang")
+    if isinstance(lang, str) and lang.strip() and not LANG.fullmatch(lang):
+        errors.append(f"data.json: lang '{lang}' is not a language code like 'en', 'de' or 'pt-BR'")
+    ui = data.get("ui", {})
+    if not isinstance(ui, dict):
+        errors.append("data.json: 'ui' must be an object")
+        return
+    missing = []
+    for key, value in ui.items():
+        if key in UI_GROUPS:
+            if not isinstance(value, dict):
+                errors.append(f"ui.{key}: must be an object")
+                continue
+            for sub in set(value) - set(UI_GROUPS[key]):
+                errors.append(f"ui.{key}: unknown key '{sub}'")
+            for sub, text in value.items():
+                if not isinstance(text, str) or not text.strip():
+                    errors.append(f"ui.{key}.{sub}: must be a non-empty string")
+        elif key == "classColumns":
+            if not isinstance(value, list) or len(value) != UI_COLUMNS \
+                    or not all(isinstance(t, str) and t.strip() for t in value):
+                errors.append(f"ui.classColumns: must be a list of {UI_COLUMNS} non-empty strings")
+        elif key in UI_TEXT:
+            if not isinstance(value, str) or not value.strip():
+                errors.append(f"ui.{key}: must be a non-empty string")
+        else:
+            errors.append(f"ui: unknown key '{key}'")
+    if not isinstance(lang, str) or lang.split("-")[0].lower() in UI_LANGS:
+        return
+    for key in UI_TEXT:
+        if key not in ui:
+            missing.append(key)
+    for key, subs in UI_GROUPS.items():
+        group = ui.get(key) if isinstance(ui.get(key), dict) else {}
+        missing += [f"{key}.{sub}" for sub in subs if sub not in group]
+    if "classColumns" not in ui:
+        missing.append("classColumns")
+    if missing:
+        errors.append(f"data.json: the renderer has interface strings only for {sorted(UI_LANGS)}; "
+                      f"for lang '{lang}' translate these 'ui' keys: {', '.join(missing)}")
+
+
 def check_data(data):
     errors = []
     if not isinstance(data, dict):
@@ -153,8 +209,7 @@ def check_data(data):
     for key in ("lang", "title"):
         if not isinstance(data.get(key), str) or not data[key].strip():
             errors.append(f"data.json: '{key}' must be a non-empty string")
-    if "ui" in data and not isinstance(data["ui"], dict):
-        errors.append("data.json: 'ui' must be an object")
+    check_ui(data, errors)
     graphs = data.get("graphs")
     node_ids = {}
     if not isinstance(graphs, dict) or not graphs:

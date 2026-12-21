@@ -11,7 +11,7 @@ A fragment, not a full document: no `<html>`, `<head>`, `<body>`, `<script>`, `<
 
 | Markup | Renders |
 | --- | --- |
-| `<header class="hero"><div class="hero-inner"><h1>…</h1><p>…</p><div class="badges"><span class="badge">…</span></div></div></header>` | Gradient header with stack badges. The theme toggle is added automatically. |
+| `<header class="hero"><div class="hero-inner"><h1>…</h1><p>…</p><div class="badges"><span class="badge">…</span></div></div></header>` | Header with the project name, one sentence and a row of quiet monospace tags for the stack and versions. The theme toggle is added automatically. |
 | `<nav class="toc"><div class="toc-inner"><a href="#id">…</a></div></nav>` | Sticky table of contents. Every `#id` must exist. |
 | `<main>` with `<section id="…"><h2>…</h2>…</section>` | Sections. Use `<h3>` inside a section. |
 | `<p class="caption">` | Muted note under a graph or table. |
@@ -39,9 +39,9 @@ Text is plain HTML: escape `<`, `>` and `&`, and wrap code names in `<code>`.
 }
 ```
 
-- `lang` — BCP 47 code of the output language; also sets `<html lang>`. The renderer has built-in interface strings for `en` and `ru`.
+- `lang` — BCP 47 code of the output language, like `en`, `ru` or `pt-BR`; also sets `<html lang>`. The renderer has built-in interface strings for `en` and `ru`.
 - `title` — the browser tab title.
-- `ui` — overrides for interface strings, merged over the built-in ones (see below). Required in full for languages other than `en` and `ru`.
+- `ui` — overrides for interface strings, merged over the built-in ones (see below). Required in full for languages other than `en` and `ru`; the build names every missing key.
 - `graphs` — named graphs. Names use lowercase letters, digits and dashes; `system` is reserved.
 - `systemLayers` — optional order of layer headings in the system list; layers not listed follow in order of appearance.
 - `systems` — optional system cards.
@@ -69,10 +69,10 @@ Node kinds encode the role, never the technology:
 | `core` | Entry points, composition roots, framework and infrastructure code | rounded box, gray |
 | `service` | Domain logic, services, controllers, processing stages | orange |
 | `presentation` | UI, screens, views, presenters, renderers | green |
-| `config` | Configuration files, settings, feature flags, tunable data | light blue |
-| `storage` | Databases, caches, files, saves, persisted state | barrel, blue |
+| `config` | Configuration files, settings, feature flags, tunable data | ochre |
+| `storage` | Databases, caches, files, saves, persisted state | barrel, steel blue |
 | `external` | Third-party SDKs, packages, platform or remote services | cut corners, teal |
-| `actor` | The user, a bot, a client app, another system that triggers things | double border, purple |
+| `actor` | The user, a bot, a client app, another system that triggers things | double border, violet |
 | `risk` | A component with a known problem, deprecated or contradictory code | thick border, red |
 | `group` | A layer, folder, module, container or process that holds other nodes | dashed frame |
 
@@ -146,4 +146,4 @@ Built in for `en` and `ru`. For another language, translate all of them under `u
 
 ## Build errors
 
-The build lists every problem at once: unknown keys or kinds, duplicate ids, edges to missing nodes, parents that are not groups, graphs without a box or boxes without a graph, broken table-of-contents links, forbidden markup, and leftover `TODO` placeholders. `--draft` skips only the placeholder check.
+The build lists every problem at once: unknown keys or kinds, an invalid `lang` or missing `ui` translations, duplicate ids, edges to missing nodes, parents that are not groups, graphs without a box or boxes without a graph, broken table-of-contents links, forbidden markup, and leftover `TODO` placeholders. `--draft` skips only the placeholder check.

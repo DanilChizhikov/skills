@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from build import build, initialize, read, save
+from build import ASSETS, UI_GROUPS, UI_LANGS, UI_TEXT, build, initialize, read, save
 
 
 def filled(text):
@@ -119,6 +119,40 @@ class OverviewTests(unittest.TestCase):
         content = read(self.src / "content.html").replace("<div data-systems></div>", "")
         self.write(content=content)
         self.assertBuildFails("data-systems")
+
+    def test_ui_keys_match_renderer(self):
+        renderer = read(ASSETS / "renderer.js")
+        start = renderer.index("const UI_BASE = {")
+        end = renderer.index("};", start)
+        for lang in sorted(UI_LANGS):
+            block = re.search(r"\n\t\t" + lang + r": \{(.*?)\n\t\t\}", renderer[start:end], re.S).group(1)
+            top = set(re.findall(r"^\t\t\t(\w+):", block, re.M))
+            self.assertEqual(top, set(UI_TEXT) | set(UI_GROUPS) | {"classColumns"}, lang)
+            for group, keys in UI_GROUPS.items():
+                inner = re.search(r"\t\t\t" + group + r": \{(.*?)\}", block, re.S).group(1)
+                self.assertEqual(set(re.findall(r"(\w+):", inner)), set(keys), f"{lang}.{group}")
+
+    def test_other_language_needs_ui_strings(self):
+        self.fill()
+        data = self.data()
+        data["lang"] = "de"
+        self.write(data)
+        self.assertBuildFails("for lang 'de' translate these 'ui' keys")
+        data["ui"] = {key: "x" for key in UI_TEXT}
+        data["ui"].update({group: {k: "x" for k in keys} for group, keys in UI_GROUPS.items()})
+        data["ui"]["classColumns"] = ["a", "b", "c", "d"]
+        self.write(data)
+        self.assertIn('<html lang="de">', read(build(self.out)))
+
+    def test_rejects_bad_ui_and_lang(self):
+        self.fill()
+        data = self.data()
+        data["lang"] = "english"
+        data["ui"] = {"serch": "Find", "kinds": {"ai": "AI"}}
+        self.write(data)
+        self.assertBuildFails("not a language code")
+        self.assertBuildFails("unknown key 'serch'")
+        self.assertBuildFails("ui.kinds: unknown key 'ai'")
 
 
 if __name__ == "__main__":

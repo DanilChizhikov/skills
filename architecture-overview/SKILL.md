@@ -33,12 +33,12 @@ If the scope is ambiguous (several apps in one repository, no clear entry point)
 
 Read `project-context.md` if it was provided or exists in the project root. The skill uses these fields when present:
 
-- **Output language** — the language of all text in the overview.
+- **Output language** — the language of all text in the overview; overrides the default from step 5.
 - **Audience** — `engineers` (default: everything, including system cards), `onboarding` (more context and how to run it locally, fewer class details), or `stakeholders` (purpose, users, the layer map and key flows; no system cards).
 - **Output path** — where to write the HTML file.
 - **Sections** — sections to always include or always skip.
 
-Without `project-context.md`: write in the language of the user's request, for engineers. Keep the sources in `.agents/architecture/src/` and write `.agents/architecture/architecture.html`, unless the project already keeps generated docs elsewhere. If an overview exists, update its sources in place and keep what is still true. Check whether Git ignores the output directory and say so in the report; do not force-add ignored files.
+Without `project-context.md`: write for engineers, in the language chosen in step 5. Keep the sources in `.agents/architecture/src/` and write `.agents/architecture/architecture.html`, unless the project already keeps generated docs elsewhere. If an overview exists, update its sources in place and keep what is still true. Check whether Git ignores the output directory and say so in the report; do not force-add ignored files.
 
 ## 3. Choose sections by product type
 
@@ -86,7 +86,9 @@ Graph rules:
 
 ## 5. Language
 
-Write every heading, paragraph, label, `info` and table cell in the output language; set `lang` in `data.json`. The renderer has interface strings for English and Russian; for any other language, translate the full `ui` dictionary listed in the format reference. Code names, file paths, commands and product names stay as they are.
+The page is written in the language the user writes to you in: the language of their messages in this conversation, not of the project's docs, code comments or commit history. If there is nothing to go by — the skill was invoked without a request, or the request is only a path or a command — write in English. `Output language` in `project-context.md` overrides both.
+
+Write every heading, paragraph, label, `info`, table cell and system card in that language, and set `lang` in `data.json` to its code (`en`, `ru`, `de`, `pt-BR`). The starter text is English; translate the parts you keep. The renderer has interface strings for English and Russian; for any other language, translate the full `ui` dictionary from the format reference, and the build lists every key still missing. Code names, file paths, commands and product names stay as they are.
 
 ## 6. Build and verify
 

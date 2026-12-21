@@ -1,6 +1,6 @@
 # Skills for Developers
 
-Reusable skills for coding agents. Use `design-prototype` to try an interface in the browser, review it with element-level feedback, and turn an approved design into an implementation specification.
+Reusable skills for coding agents. Use `design-prototype` to try an interface in the browser, review it with element-level feedback, and turn an approved design into an implementation specification. Use `create-pr-description` to write a short, structured pull request description for QA and reviewers from the branch diff.
 
 ## Installation
 
@@ -8,6 +8,12 @@ From the project where you want to use the skill, run the following command with
 
 ```sh
 npx skills@latest add DanilChizhikov/skills --skill design-prototype
+```
+
+To install another skill, pass its name instead.
+
+```sh
+npx skills@latest add DanilChizhikov/skills --skill create-pr-description
 ```
 
 Choose your agent when prompted. To install from a local checkout, pass the checkout path in place of `DanilChizhikov/skills`. The prototype scripts use Python 3.10+ and require no additional Python packages.
@@ -27,6 +33,20 @@ Use $design-prototype to create a mobile prototype for booking an appointment. I
 Open the prototype in your browser and use **Add comment** to leave feedback on an element. The local preview saves comments to `feedback.json`. You can also share the standalone `prototype.html` and export comments as JSON. Once you explicitly approve a version, the skill produces `DESIGN.md` and saves the matching HTML and JSON snapshots.
 
 See the [skill instructions](design-prototype/SKILL.md) and [build workflow](design-prototype/references/workflow.md) for the full process.
+
+### `create-pr-description`
+
+Write a pull request description from the changes and commits on the current branch. The skill works with any language and stack. The description has a part for QA that lists what to check, grouped as new, changed, fixed, and rewritten behaviour, plus risk areas written in product terms rather than code. It also has a short summary for the reviewer with the files to start from, and a Mermaid diagram of the structural changes. Pass `--dev` for a shorter format without the QA part, for changes that go to review without testing.
+
+Without extra context, the skill detects the stack from the repository and writes in the language of your request. To configure it, add a `project-context.md` to the project with the description language, the default base branch, how QA receives builds, and an optional path to a team glossary. With a glossary, the skill uses the team's terms in QA-facing text, asks you about concepts the glossary is missing, and appends your answers to it.
+
+In Codex, try this from your project directory.
+
+```text
+Use $create-pr-description to write a pull request description for this branch.
+```
+
+See the [skill instructions](create-pr-description/SKILL.md) for the full format.
 
 ## Changelog and license
 

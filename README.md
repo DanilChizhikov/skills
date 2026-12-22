@@ -1,28 +1,35 @@
 # Skills for Developers
 
-Reusable skills for coding agents. Use `design-prototype` to try an interface in the browser, review it with element-level feedback, and turn an approved design into an implementation specification. Use the code review skills to review C# changes in Unity and .NET projects, then re-review the fixes. Use `kiss-review` to find unjustified complexity in a branch in any language. Use `create-pr-description` to write a short, structured pull request description for QA and reviewers from the branch diff. Use `architecture-overview` to document how a project is built as a single HTML page with interactive graphs.
+Prototype a UI, review a branch, write a pull request description, or give a teammate an interactive map of your codebase.
 
-## Installation
+## Quick start
 
-From the project where you want to use the skill, run the following command with the [Skills CLI](https://github.com/vercel-labs/skills).
-
-```sh
-npx skills@latest add DanilChizhikov/skills --skill design-prototype
-```
-
-To install another skill, pass its name instead.
+From your project directory, run the following command and choose the skills you want to install. The [Skills CLI](https://github.com/vercel-labs/skills) requires Node.js 22.20.0 or later and supports [Codex, Claude Code, Cursor, and other agents](https://github.com/vercel-labs/skills/blob/main/docs/agents.md).
 
 ```sh
-npx skills@latest add DanilChizhikov/skills --skill code-review-unity re-code-review-unity
-npx skills@latest add DanilChizhikov/skills --skill code-review-dotnet re-code-review-dotnet
-npx skills@latest add DanilChizhikov/skills --skill kiss-review
-npx skills@latest add DanilChizhikov/skills --skill create-pr-description
-npx skills@latest add DanilChizhikov/skills --skill architecture-overview
+npx skills@latest add DanilChizhikov/skills
 ```
 
-Choose your agent when prompted. To install from a local checkout, pass the checkout path in place of `DanilChizhikov/skills`. The `design-prototype` and `architecture-overview` scripts use Python 3.10+ and require no additional Python packages.
+To install a specific skill from a tagged release, pass the tag and the skill name.
 
-## Available skills
+```sh
+npx skills@latest add DanilChizhikov/skills@v0.1.0 --skill design-prototype
+```
+
+Add `--list` to see the available skills without installing them. To use a local checkout, pass its path as the source. Running the `design-prototype` and `architecture-overview` scripts requires Python 3.10 or later. Both use the standard library.
+
+## Find a skill
+
+| What you want to do | Skill | What you get |
+| --- | --- | --- |
+| Try a UI before implementing it | [`design-prototype`](design-prototype/SKILL.md) | An interactive HTML prototype with element-level comments and a `DESIGN.md` specification after approval |
+| Review Unity C# changes and check the fixes | [`code-review-unity`](code-review-unity/SKILL.md), [`re-code-review-unity`](re-code-review-unity/SKILL.md) | Findings on lifecycle, allocations, serialization, and IL2CPP, plus a follow-up review |
+| Review .NET C# changes and check the fixes | [`code-review-dotnet`](code-review-dotnet/SKILL.md), [`re-code-review-dotnet`](re-code-review-dotnet/SKILL.md) | Findings on async, concurrency, resource lifetimes, and data access, plus a follow-up review |
+| Find unnecessary complexity in a branch | [`kiss-review`](kiss-review/SKILL.md) | Concrete simplifications and trade-offs |
+| Prepare a pull request for QA and reviewers | [`create-pr-description`](create-pr-description/SKILL.md) | A QA checklist, risk areas, a reviewer summary, and a Mermaid diagram |
+| Help someone navigate an unfamiliar codebase | [`architecture-overview`](architecture-overview/SKILL.md) | A standalone HTML overview with interactive graphs and source file paths |
+
+## Usage examples
 
 ### `design-prototype`
 

@@ -1,0 +1,22 @@
+{
+  "platform": "mobile",
+  "brand": "Ritmo",
+  "screens": [
+    "Today",
+    "Progress",
+    "Habit"
+  ],
+  "platforms": [
+    "iOS",
+    "Android"
+  ],
+  "width": 390,
+  "height": 844,
+  "colors": {
+    "a": "#285c44",
+    "bg": "#f5f6ef",
+    "ink": "#183b31",
+    "paper": "#ffffff"
+  },
+  "itemCount": 4
+}

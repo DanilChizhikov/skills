@@ -1,0 +1,23 @@
+{
+  "platform": "desktop",
+  "brand": "Linea",
+  "screens": [
+    "Projects",
+    "Task",
+    "Settings"
+  ],
+  "platforms": [
+    "macOS",
+    "Windows",
+    "Linux"
+  ],
+  "width": 1280,
+  "height": 836,
+  "colors": {
+    "a": "#6044de",
+    "bg": "#f5f6fa",
+    "ink": "#1f2331",
+    "paper": "#ffffff"
+  },
+  "itemCount": 9
+}

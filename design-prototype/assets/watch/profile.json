@@ -1,0 +1,22 @@
+{
+  "platform": "watch",
+  "brand": "Pulse",
+  "screens": [
+    "Heart rate",
+    "Workout",
+    "Summary"
+  ],
+  "platforms": [
+    "watchOS",
+    "Wear OS"
+  ],
+  "width": 220,
+  "height": 260,
+  "colors": {
+    "a": "#ccff48",
+    "bg": "#08090b",
+    "ink": "#ffffff",
+    "paper": "#212427"
+  },
+  "itemCount": 3
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Review .NET"
+  short_description: "Performs an expert code review for .NET (C#) projects, focusing on correctness, async/concurrency, resource management, security, and performance."
+  default_prompt: "Use $code-review-dotnet for review code."

@@ -1,0 +1,19 @@
+.website{padding:22px 5%;font-size:18px}
+.website .logo{font:bold 40px Georgia;letter-spacing:-3px;padding:0}
+.hero,.products{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%}
+.hero{min-height:86%}
+.website h1{font:normal clamp(44px,7cqw,100px)/.98 Georgia;letter-spacing:-.05em;margin:32px 0}
+.website .cta{border-radius:40px;padding:18px 28px;margin-top:20px;color:white}
+.photo{background:var(--paper);border-radius:48% 48% 0 0;padding:6%}
+.photo svg{max-height:510px}
+.products{grid-template-columns:repeat(3,1fr);gap:2%}
+.products svg{max-height:280px}
+
+@container(max-width:680px){.hero,.products{display:block}
+.photo{margin-top:30px}
+.website button{padding:8px;font-size:14px}
+.website .logo{font-size:30px}
+.rail{width:145px}
+.deskbody{padding:12px}
+.board{display:block}
+}

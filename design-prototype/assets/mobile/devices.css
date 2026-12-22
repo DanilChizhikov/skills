@@ -1,0 +1,92 @@
+.app.mobile{padding:0;border:0;overflow:hidden;box-shadow:0 0 0 6px #14151a,0 0 0 8px #72727a}
+.device{position:relative;height:100%;--trim:18px}
+.viewport,.safe-guide{position:absolute;inset:var(--top) var(--right) var(--bottom) var(--left)}
+.viewport{overflow:auto;scrollbar-width:thin;container-type:inline-size}
+.overview,.habits{padding:12px var(--trim);min-width:0;container-type:inline-size}
+.habits{padding-top:0}
+.viewport:is(.vertical,.horizontal){display:grid}
+.viewport.vertical{grid-template-columns:50% 50%}
+.viewport.horizontal{grid-template-rows:50% 50%}
+.viewport:is(.vertical,.horizontal)>div{overflow:auto;padding-block:20px;scrollbar-width:thin}
+.right .viewport.vertical{grid-template-columns:calc(50% + var(--right)/2) minmax(0,1fr)}
+.left .viewport.vertical{grid-template-columns:calc(50% - var(--left)/2) minmax(0,1fr)}
+.viewport.horizontal{grid-template-rows:calc(50% + (var(--bottom) - var(--top))/2) minmax(0,1fr)}
+.system-time{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;height:var(--top);padding:0 8%;font-size:14px;line-height:1}
+.device:is(.left,.right) .system-time{left:var(--left);right:var(--right)}
+.pinhole.top .system-time{right:46px}
+.camera,.gesture,.crease,.safe-guide,.system-time{pointer-events:none;z-index:2}
+.camera{position:absolute;background:#08090a;width:var(--cw,118px);height:var(--ch,35px);top:var(--gap,11px);left:50%;translate:-50% 0;border-radius:50px}
+.plain .camera{display:none}
+.notch,.wide{--cw:154px;--ch:32px;--gap:0px}
+.wide{--cw:204px;--ch:30px}
+.top:is(.notch,.wide) .camera{border-radius:0 0 20px 20px}
+.wide .system-time{padding:0 5%}
+.hole,.corner{--cw:14px;--ch:14px;--gap:10px}
+.corner.top .camera{left:75%}
+.corner.bottom .camera{left:25%}
+.corner.right .camera{top:75%}
+.corner.left .camera{top:25%}
+.left .camera,.right .camera{width:var(--ch,35px);height:var(--cw,118px);top:50%;translate:0 -50%;left:var(--gap,11px)}
+.left:is(.notch,.wide) .camera{border-radius:0 20px 20px 0}
+.right .camera{right:var(--gap,11px);left:auto}
+.bottom .camera{top:auto;bottom:var(--gap,11px)}
+.right:is(.notch,.wide) .camera{border-radius:20px 0 0 20px}
+.bottom:is(.notch,.wide) .camera{border-radius:20px 20px 0 0}
+.pinhole{--cw:16px;--ch:16px;--gap:20px}
+.pinhole .camera{translate:none;box-shadow:inset 0 0 0 2px #22252c}
+.pinhole.top .camera{left:auto;right:20px}
+.pinhole.right .camera{top:auto;bottom:20px}
+.pinhole.bottom .camera{left:20px}
+.pinhole.left .camera{top:20px}
+.dual .camera{width:44px;height:44px;border:3px solid #34343c;box-shadow:54px 0 0 -3px black,54px 0 0 #34343c;top:auto;bottom:18px;left:26px;translate:none}
+.dual.left .camera{box-shadow:0 54px 0 -3px black,0 54px 0 #34343c;top:32px;left:18px}
+.dual.top .camera{top:18px;left:auto;right:80px}
+.dual.top .system-time{right:120px}
+.dual.right .camera{box-shadow:0 -54px 0 -3px black,0 -54px 0 #34343c;left:auto;right:18px;bottom:32px}
+.gesture{position:absolute;width:104px;height:5px;bottom:7px;left:50%;translate:-50% 0;border-radius:5px;background:var(--ink)}
+.dual .gesture{display:none}
+.crease{position:absolute;--shade:#0001}
+.bent .crease{--shade:#0004}
+.crease.vertical{inset:0 auto 0 50%;width:20px;translate:-50% 0;background:linear-gradient(90deg,transparent,var(--shade),transparent)}
+.crease.horizontal{inset:50% 0 auto;height:20px;translate:0 -50%;background:linear-gradient(transparent,var(--shade),transparent)}
+.safe-guide{border:2px dashed #0785eb;box-shadow:0 0 0 1200px #1085ff22}
+.safe-guide:before{content:'Safe area';background:#0065b8;color:white;font-size:11px;padding:1px 6px}
+.duo .viewport.vertical{grid-template-columns:calc(50% + var(--dock)/2) minmax(0,1fr)}
+.dock{position:absolute;right:0;top:20px;bottom:20px;width:var(--dock);display:flex;flex-direction:column;align-items:center;justify-content:space-between;z-index:1}
+.pinhole.top .dock{top:54px}
+.pinhole.right .dock{bottom:56px}
+.pinhole.top .camera,.pinhole.right .camera{right:calc(var(--dock)/2 - 8px)}
+.dock-group,.clock{display:grid;text-align:center;gap:8px;font-size:14px}
+.clock small{border:2px solid #87958d70;border-radius:50%;padding:4px;width:44px;height:44px;font:600 11px/15px system-ui}
+.dock-group{margin-top:auto;border:1px solid #808b9e44;padding:4px;background:var(--paper);border-radius:32px;box-shadow:0 3px 15px #1225350b}
+.app .dock button{padding:0;width:42px;height:42px;border-radius:50%;font-size:23px}
+.dock button[aria-pressed=true]{background:#7c9cec33;color:#3873e1}
+.shared:not(.swapped) .ritmo-dock,.shared.swapped .calendar-dock{left:0;right:auto}
+.shared{--mid:calc((100% + var(--left) - var(--right))/2)}
+.companion{position:absolute;inset:var(--top) var(--right) var(--bottom) var(--left);overflow:auto;background:var(--paper);padding:22px 18px;border-radius:20px;scrollbar-width:thin}
+.shared:not(.swapped) :is(.viewport,.safe-guide),.shared.swapped .companion{right:calc(100% - var(--mid) + 5px)}
+.shared:not(.swapped) .companion,.shared.swapped :is(.viewport,.safe-guide){left:calc(var(--mid) + 5px)}
+.divider{position:absolute;inset:0 auto 0 var(--mid);translate:-50% 0;width:10px;background:#161821;display:grid;place-items:center}
+.divider:after{content:'';height:44px;width:3px;border-radius:4px;background:#ddd}
+.companion h2{font-size:30px;letter-spacing:-.04em;margin:12px 0 22px}
+.event{display:grid;gap:4px;background:#638cf21a;border-left:4px solid #638cf2;padding:15px;margin:12px 0;border-radius:4px 14px 14px 4px}
+.event:nth-child(even){background:#f7a44322;border-color:#ed9d4d}
+.day-tabs{display:flex;gap:8px}
+.app .calendar-dock button,.app .day-tabs button{font-size:15px;font-weight:600}
+@container(max-width:270px){
+ .mobile .habit svg{display:none}
+ .mobile .progress{padding:12px}
+ .mobile .progress h2{font-size:23px}
+ .mobile .chart div div{width:13px}
+}
+.mobile nav{margin-top:12px}
+.mobile .habit button{padding:8px 10px}
+.mobile .habit button:first-child{min-width:0;text-align:left}
+.mobile .habit svg{flex:none}
+@container(max-width:325px){
+ .mobile .progress{padding:16px}
+ .mobile h1{font-size:27px}
+ .mobile .ring{width:68px;height:68px}
+ .mobile .habit button,.mobile nav button{font-size:14px;padding:8px 5px}
+ .mobile .chart div div{width:18px}
+}

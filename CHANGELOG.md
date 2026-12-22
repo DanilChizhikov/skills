@@ -1,0 +1,14 @@
+# Changelog
+
+## [0.1.0]
+
+### Added
+
+- `design-prototype` creates interactive HTML prototypes for desktop apps, websites, game interfaces, phones and foldables, and watches.
+- Preview prototypes through a local server or share them as standalone HTML. Attach comments to individual elements, revisit the screen and state of a comment, and export feedback as JSON.
+- Turn an approved prototype into a `DESIGN.md` implementation specification with matching HTML and JSON snapshots.
+- `code-review-unity` and `re-code-review-unity` review C# changes in Unity projects and re-review the fixes.
+- `code-review-dotnet` and `re-code-review-dotnet` review C# changes in .NET projects and re-review the fixes. Stack-specific checks for ASP.NET Core, EF Core, workers, desktop UI, libraries, and Native AOT turn on through `project-context.md`.
+- `kiss-review` reviews branch changes for unjustified complexity in any language and stack: unnecessary abstractions, premature extensibility, forwarding layers, and mechanisms the framework already provides. Findings are marked PASS, QUESTIONABLE, OVERENGINEERED, or SIMPLIFY, with concrete simpler code and trade-offs. The review language, base branch, stack, performance constraints, and architecture conventions are set through `project-context.md`.
+- `create-pr-description` writes a structured pull request description from the branch diff for any language and stack: what QA should check, risk areas, a reviewer summary, and a Mermaid diagram of structural changes. `--dev` writes a short format without the QA part. The output language and an optional team glossary are set through `project-context.md`.
+- `architecture-overview` explores a project in any language and stack and writes a self-contained HTML architecture overview: a layer map, key flows, system cards with class graphs, tech stack, build and run, and where the docs disagree with the code. Graphs are interactive, with dragging, zoom, search, layer filters, full screen and a details panel with file paths, in light and dark themes. Flows adapt to the product type. The page is written in the language the user writes in, English by default; the output language, audience, output path, and sections can be set through `project-context.md`.

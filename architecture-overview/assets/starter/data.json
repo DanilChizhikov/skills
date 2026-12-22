@@ -1,0 +1,78 @@
+{
+  "lang": "en",
+  "title": "TODO Project name — architecture",
+  "ui": {},
+  "graphs": {
+    "overview": {
+      "view": {
+        "layout": "grid",
+        "alt": "cose",
+        "rows": [["L-entry"], ["L-core", "L-external"]],
+        "perRow": {"L-entry": 4, "L-core": 4, "L-external": 2},
+        "edgeLabels": "hover",
+        "filters": true,
+        "search": true,
+        "tall": true
+      },
+      "nodes": [
+        {"id": "L-entry", "label": "TODO Entry layer", "sub": "TODO/folder", "kind": "group", "info": "TODO What lives in this layer."},
+        {"id": "L-core", "label": "TODO Core layer", "sub": "TODO/folder", "kind": "group", "info": "TODO What lives in this layer."},
+        {"id": "L-external", "label": "TODO External", "sub": "packages and services", "kind": "group", "info": "TODO Where external dependencies are declared."},
+        {"id": "app", "label": "TODO EntryPoint", "sub": "TODO role", "kind": "core", "parent": "L-entry", "path": "TODO/path/to/EntryPoint", "info": "TODO What it does, in one or two sentences."},
+        {"id": "ui", "label": "TODO MainScreen", "sub": "TODO role", "kind": "presentation", "parent": "L-entry", "path": "TODO/path/to/MainScreen", "info": "TODO"},
+        {"id": "service", "label": "TODO DomainService", "sub": "TODO interface", "kind": "service", "parent": "L-core", "path": "TODO/path/to/DomainService", "info": "TODO"},
+        {"id": "store", "label": "TODO Storage", "sub": "TODO technology", "kind": "storage", "parent": "L-core", "path": "TODO/path/to/Storage", "info": "TODO"},
+        {"id": "settings", "label": "TODO Settings", "sub": "TODO format", "kind": "config", "parent": "L-core", "path": "TODO/path/to/settings", "info": "TODO"},
+        {"id": "sdk", "label": "TODO ExternalSdk", "sub": "TODO version", "kind": "external", "parent": "L-external", "path": "TODO manifest", "info": "TODO"}
+      ],
+      "edges": [
+        {"from": "app", "to": "service", "label": "TODO what is passed"},
+        {"from": "app", "to": "ui", "label": "TODO"},
+        {"from": "ui", "to": "service", "label": "TODO"},
+        {"from": "service", "to": "store", "label": "TODO"},
+        {"from": "service", "to": "settings", "label": "TODO"},
+        {"from": "service", "to": "sdk", "label": "TODO", "dashed": true}
+      ]
+    },
+    "main-flow": {
+      "view": {"layout": "columns", "edgeLabels": "lane"},
+      "nodes": [
+        {"id": "f1", "label": "TODO Trigger", "sub": "TODO class or command", "kind": "actor", "col": 0, "row": 0, "path": "TODO", "info": "TODO"},
+        {"id": "f2", "label": "TODO Step", "sub": "TODO class", "kind": "service", "col": 1, "row": 0, "path": "TODO", "info": "TODO"},
+        {"id": "f3", "label": "TODO Result", "sub": "TODO class", "kind": "storage", "col": 2, "row": 0, "path": "TODO", "info": "TODO"},
+        {"id": "f4", "label": "TODO Failure path", "sub": "TODO class", "kind": "risk", "col": 2, "row": 1, "path": "TODO", "info": "TODO"}
+      ],
+      "edges": [
+        {"from": "f1", "to": "f2", "label": "TODO"},
+        {"from": "f2", "to": "f3", "label": "TODO"},
+        {"from": "f2", "to": "f4", "label": "TODO", "dashed": true}
+      ]
+    }
+  },
+  "systemLayers": ["TODO Core layer"],
+  "systems": [
+    {
+      "id": "core-domain",
+      "layer": "TODO Core layer",
+      "title": "TODO System name",
+      "folders": ["TODO/folder"],
+      "links": [{"graph": "overview", "node": "service"}],
+      "summary": "TODO What the system owns and how it works, with `CodeNames` in backticks.",
+      "extend": "TODO How to add a new case to this system.",
+      "others": ["`TODO OtherClass`: TODO what it does."],
+      "graph": {
+        "nodes": [
+          {"id": "c1", "label": "TODO IDomainService", "kind": "interface", "row": 0, "col": 0, "path": "TODO", "info": "TODO"},
+          {"id": "c2", "label": "TODO DomainService", "kind": "class", "row": 1, "col": 0, "path": "TODO", "info": "TODO"},
+          {"id": "c3", "label": "TODO DomainData", "kind": "data", "row": 2, "col": 0, "path": "TODO", "info": "TODO"},
+          {"id": "c4", "label": "TODO Repository", "kind": "storage", "row": 2, "col": 1, "path": "TODO", "info": "TODO"}
+        ],
+        "edges": [
+          {"from": "c2", "to": "c1", "rel": "implements"},
+          {"from": "c2", "to": "c3", "rel": "creates"},
+          {"from": "c2", "to": "c4", "rel": "uses"}
+        ]
+      }
+    }
+  ]
+}

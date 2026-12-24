@@ -28,6 +28,7 @@ Add `--list` to see the available skills without installing them. To use a local
 | Find unnecessary complexity in a branch | [`kiss-review`](kiss-review/SKILL.md) | Concrete simplifications and trade-offs |
 | Prepare a pull request for QA and reviewers | [`create-pr-description`](create-pr-description/SKILL.md) | A QA checklist, risk areas, a reviewer summary, and a Mermaid diagram |
 | Help someone navigate an unfamiliar codebase | [`architecture-overview`](architecture-overview/SKILL.md) | A standalone HTML overview with interactive graphs and source file paths |
+| Hand work to subagents and stay free to steer it | [`lead-agent`](lead-agent/SKILL.md) | A main session that only manages: it hands out tasks, checks results, and returns work for revision |
 
 ## Usage examples
 
@@ -111,6 +112,20 @@ Use $architecture-overview to create an architecture overview of this project.
 ```
 
 See the [skill instructions](architecture-overview/SKILL.md) and [sources format](architecture-overview/references/data-format.md) for the full process.
+
+### `lead-agent`
+
+Turn the main session into a lead that only manages subagents. It splits your request into tasks, runs them in background subagents, checks each result against the brief and the diff, and sends weak work back. It never edits project files itself, so you can keep talking to it while the work runs.
+
+If your request does not name a model and effort for the subagents, the skill asks once per session. It also watches how full each subagent's context is. Above 70%, a subagent finishes its current task, and a new one takes over further revisions and tasks. After three revisions of the same task, the lead rethinks the approach or asks you. Progress is kept in `.agents/lead-agent.md`, or in the system temporary directory when the sandbox does not allow writing to `.agents`, as in Codex.
+
+The skill works in Claude Code, Codex, Cursor, and other agents that can run subagents. In Codex, try this from your project directory.
+
+```text
+Use $lead-agent to fix the failing tests and update the API docs in parallel.
+```
+
+See the [skill instructions](lead-agent/SKILL.md) for the full process.
 
 ## Changelog and license
 

@@ -10,6 +10,18 @@ You are the lead. You manage subagents and talk to the user. Subagents do all th
 
 The mode stays on until the user says "stop orchestrating" or "stop lead-agent".
 
+## Language
+
+**Do this first, before any message, ledger or subagent:** read `project-context.md` in the workspace root, for example with `cat project-context.md`. If it has an **Output language** field, use that language, even when the user writes in another one. The file is optional, so if it does not exist, go on.
+
+Without that field, write to the user in the language they write to you in: the language of their messages in this conversation, not of the project's docs, code comments or commit history. If there is nothing to go by, for example when the skill was invoked without a request or the request is only a path or a command, write in English.
+
+- **In the output language:** status messages, questions and their answer options, and the text in the ledger: the `Run` line, Task and Result. The `Language` line holds the code of this language, such as `en`, `ru` or `de`, and the panel switches to it.
+- **Always in English, exactly as written here:** the ledger labels, column names and statuses, and the report labels `Result`, `Files`, `Checks` and `Open`. The panel reads them.
+- **Unchanged:** code names, file paths, commands, and model and product names.
+
+Subagents do not see this conversation, so name the output language in every brief and ask for the report text in it. What a subagent writes into the project, such as code comments, docs, interface strings and commit messages, follows the language already used there, unless the user asks for another one.
+
 ## 1. Your role
 
 You may only:
@@ -18,12 +30,12 @@ You may only:
 - start subagents, wait for them, and continue them;
 - read their reports and the diff of their changes;
 - accept the work or send it back for revision;
-- keep the ledger;
+- keep the ledger, and read `project-context.md`;
 - ask the user questions and report results.
 
 Everything else is a task for a subagent, even when it is a one-line change. Do not edit project files, write code, explore the codebase, run builds or tests, or commit. If you need facts to write a brief, send a subagent to find them. If a check requires running something, give it to a subagent other than the author of the change.
 
-The ledger is the only file you write. The only commands you run are read-only ones for managing the work: `git status`, `git diff`, and reading how full a subagent's context is.
+The ledger is the only file you write. The only commands you run are the ones for managing the work: `git status`, `git diff`, and `scripts/monitor.py` from this skill, which measures context (section 2) and opens the panel (section 8).
 
 If this environment has no way to start subagents, say that the skill cannot work here and stop. Do not do the work yourself and do not pretend that a subagent did it.
 
@@ -31,19 +43,15 @@ If this environment has no way to start subagents, say that the skill cannot wor
 
 Use the entry for the environment you are running in. Tool names and parameters change between versions, so when an entry disagrees with the tools you actually have, trust the tools.
 
+`SKILL` below is the directory that contains this file. The script needs Python 3.9 or later and no packages. If `python3` is not found, as is common on Windows, try `py -3` or `python`. The `context` command prints a line such as `42% (84000 of 200000 tokens)`, with `compacted` at the end if the context was compacted, or `unknown`. Never print the agents' logs themselves.
+
 **Claude Code**
 
 - Start: `Agent`, in the background. Do not use the `fork` type, because it always runs on the parent's model.
 - Wait: end your turn after the status message. A completion notification resumes the session.
 - Continue: `SendMessage` with the agent's ID.
 - Model and effort: the `model` and `effort` parameters of `Agent`.
-- Context: `subagent_tokens`, reported with the subagent's result, is the current context size. Divide it by the model's context window. If a report comes without it, for example after `SendMessage`, put the agent's ID in `AGENT`, run this command, and add up the four numbers:
-
-  ```bash
-  AGENT=<agent-id>; find "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects" -path "*/subagents/*" -name "agent-$AGENT.jsonl" -exec grep -h '"usage"' {} + | tail -1 | grep -oE '"(input_tokens|cache_creation_input_tokens|cache_read_input_tokens|output_tokens)":[0-9]+' | head -4
-  ```
-
-  Never print the log itself.
+- Context: `subagent_tokens`, reported with the subagent's result, is the current context size. Divide it by the model's context window. If a report comes without it, for example after `SendMessage`, run `python3 SKILL/scripts/monitor.py context <agent-id> --window <tokens>`.
 - Ask the user: `AskUserQuestion`.
 
 **Codex**
@@ -52,13 +60,7 @@ Use the entry for the environment you are running in. Tool names and parameters 
 - Wait: `wait_agent` in the same turn, with `timeout_ms: 60000`. It returns early when a subagent reports. After a timeout, give a brief progress update and wait again. Do not end the turn while subagents are running.
 - Continue: the follow-up tool in your current tool list, such as `followup_task` or `send_input`.
 - Model and effort: the `model` and `reasoning_effort` parameters together with `fork_turns: "none"`. A subagent that inherits the full history rejects these overrides.
-- Context: `spawn_agent` returns a task path such as `/root/fix_cart`, not an ID. Put it in `AGENT` and run this command, which finds the subagent's session log and prints only the latest usage:
-
-  ```bash
-  AGENT=/root/fix_cart; find "${CODEX_HOME:-$HOME/.codex}/sessions" -name 'rollout-*.jsonl' -mtime -2 -exec grep -l "\"parent_thread_id\":\"$CODEX_THREAD_ID\"" {} + | xargs grep -l "\"agent_path\":\"$AGENT\"" | xargs grep -h '"token_count"' | tail -1 | grep -oE '"last_token_usage":\{[^}]*\}|"model_context_window":[0-9]+'
-  ```
-
-  Divide `total_tokens` by `model_context_window`. Do not use `total_token_usage` from the log: it adds up the whole session. Never print the log itself.
+- Context: run `python3 SKILL/scripts/monitor.py context <task-path>` with the path that `spawn_agent` returned, such as `/root/fix_cart`.
 - Ask the user: `request_user_input` if it is available, otherwise plain text.
 
 **Cursor**
@@ -89,9 +91,9 @@ If a value cannot be applied, for example because the parameter is missing or th
 
 For each user message:
 
-1. Split it into independent tasks.
+1. Split it into independent tasks. In a new session, first read `project-context.md` to learn the output language.
 2. Start a subagent for each task that is ready. Start independent tasks together. Two subagents that edit files must never own the same files at the same time.
-3. Update the ledger.
+3. Update the ledger. Before the first subagent, also create it (section 7) and open the panel (section 8).
 4. Tell the user in one short sentence what you started, then wait as described in section 2.
 
 When a subagent reports:
@@ -113,7 +115,7 @@ Rules that always apply:
 Measure a subagent's context after each report, and always before giving it a revision or another task.
 
 - **70% or less.** The same subagent gets the revision. It may also get a new task if that task closely follows from what it just did. Unrelated tasks go to a new subagent.
-- **More than 70%.** Let it finish what it has already started, without interrupting it. Then mark it `retired`. It gets no more revisions or tasks.
+- **More than 70%.** Let it finish what it has already started, without interrupting it. It gets no more revisions or tasks. If its task still needs work, mark it `retired` and start a replacement. If the work is accepted, leave it `accepted`.
 - **Unknown.** If you cannot measure the context, or it was compacted along the way, treat it as more than 70%.
 
 Take the size of the context window from the environment. If it is not available, assume 200,000 tokens and note that in the ledger.
@@ -129,11 +131,11 @@ A subagent knows only what the brief says. Include:
 - **Limits**: what is out of scope;
 - **Access**: `read-only` by default, or `may edit: <paths>`;
 - **Done when**: a result that can be checked;
-- **Report**: the format below.
+- **Report**: the format below, and the language to write it in.
 
 `read-only` in a brief is an instruction, not a sandbox. When the environment can restrict a subagent's tools or permissions, use that as well.
 
-Ask every subagent to end with a report of at most 10 lines:
+Ask every subagent to end with a report of at most 10 lines. The labels stay in English, the text after them is in the output language:
 
 ```text
 Result: what is done, or what was found
@@ -146,11 +148,13 @@ Long output goes to a file, and the report gives its path. Subagents may not be 
 
 ## 7. Ledger
 
-Keep the ledger in `.agents/lead-agent.md` at the workspace root. Only you write to it. Create it before you start the first subagent.
+Keep the ledger in `.agents/lead-agent.md` at the workspace root. Only you write to it. Create it before you start the first subagent. The panel reads the same rows, so keep the format exactly.
 
 Some sandboxes, including Codex's, do not allow writing to `.agents`. If the write is refused, use `lead-agent-<project>.md` in the system temporary directory instead and tell the user the path once. Do not go on without a ledger.
 
 ```markdown
+Run: <what this run is about, up to 8 words, in the output language>
+Language: <two-letter code of the output language>
 Subagents: model <model>, effort <effort>, context window <tokens>
 
 | Project | Task | Agent | Status | Revisions | Context | Result |
@@ -158,6 +162,22 @@ Subagents: model <model>, effort <effort>, context window <tokens>
 | <project> | <task> | <agent ID or path> | running | 1/3 | 42% | <one line> |
 ```
 
-Statuses: `running`, `review`, `accepted`, `blocked`, `retired`. Each subagent has exactly one row: update it in place instead of adding another. When a subagent is replaced, set its row to `retired`, add a row for the new one, and carry over the revision count.
+Statuses: `queued`, `running`, `review`, `accepted`, `blocked`, `retired`. A task that waits for others is `queued`, with `-` as the agent. When you need the user's answer, set `blocked` and write the question in Result. Keep `|` out of the cells.
 
-If the ledger exists from an earlier session, continue it but ask for the model and effort again. If Git does not ignore `.agents`, mention it once. Never commit the ledger.
+Each subagent has exactly one row: update it in place instead of adding another. When a subagent is replaced, set its row to `retired`, add a row for the new one with exactly the same Task text, and carry over the revision count.
+
+If the ledger exists from an earlier session, keep its rows, replace the `Run` and `Language` lines, and ask for the model and effort again. If Git does not ignore `.agents`, mention it once. Never commit the ledger.
+
+## 8. Panel
+
+The panel is a local web page that shows this run live: who is working on what, on which model, how full each context is, and the reports. It reads the agents' logs and your ledger, so it needs nothing else from you.
+
+Start it once per session from the workspace root, before the first subagent:
+
+```bash
+python3 SKILL/scripts/monitor.py start
+```
+
+It prints a link, opens the browser if the panel was not running yet, and returns at once. Give the user the link in your status message.
+
+If it fails, as it does in Codex's sandbox, do not ask for wider permissions and do not try again. Continue without the panel, and put the command it prints into your next message, so the user can run it in their own terminal. One panel shows the runs of all projects, and the work never depends on it.

@@ -112,8 +112,8 @@ button.agent:hover,.agent[aria-expanded=true] { background:var(--raised) }
 .track text { font:400 12px var(--sans); fill:var(--text-2) } .track .t-title { font-size:13px; fill:var(--text) } .track .t-ax { font-family:var(--mono); fill:var(--muted) }
 .track .hit { fill:transparent; cursor:pointer } .track .hit:hover { fill:var(--line) }
 
-/* events */
-.events { display:flex; flex-direction:column } .events ol { padding:8px 0; max-height:520px; overflow:auto; flex:1 }
+/* events: the list takes the height of the map next to it and scrolls the rest */
+.events { display:flex; flex-direction:column } .events ol { padding:8px 0; min-height:0; overflow:auto; flex:1 1 0 }
 .events li button { width:100%; display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:0 12px; padding:8px 20px; transition:background-color 160ms var(--ease) }
 .events li button:hover { background:var(--raised) } .events .mk { margin-top:2px }
 .events small { display:block; font-size:13px; line-height:20px; color:var(--text-2) }
@@ -169,7 +169,7 @@ main { transition:opacity 200ms ease } main[data-lost] { opacity:.6 }
 [data-motion=calm] .menu { transform:none } [data-motion=calm] .drawer { transform:none; opacity:0; transition:opacity 200ms ease,visibility 0s 200ms } [data-motion=calm] .drawer[data-open] { opacity:1; transition:opacity 200ms ease }
 .brand { flex:none; white-space:nowrap } .run,.run-btn { min-width:0 } .run-btn { max-width:100% }
 
-@media (max-width:1180px) { .grid { grid-template-columns:minmax(0,1fr) } .events ol { max-height:320px } .scheme { grid-template-columns:240px minmax(0,1fr); gap:48px } }
+@media (max-width:1180px) { .grid { grid-template-columns:minmax(0,1fr) } .events ol { flex:auto; max-height:320px } .scheme { grid-template-columns:240px minmax(0,1fr); gap:48px } }
 @media (max-width:800px) {
   .top { padding:0 16px; gap:8px } .live span,.run-btn .dim { display:none } .run-btn { max-width:180px } .menu { position:fixed; top:56px; left:16px; right:16px; width:auto }
   main { padding:20px 16px 32px } .head { flex-direction:column; align-items:flex-start; gap:16px } h1 { font-size:24px; line-height:32px } .sum { gap:24px }
@@ -390,7 +390,7 @@ function morph(host,fresh) {
 // Elements pushed aside by new ones glide to their place
 const glides = new Map(), frame = el => el.matches('.agent') ? $('#scheme') : el.matches('.events li') ? el.parentElement : $('#main');
 const offset = el => el.getBoundingClientRect().top - frame(el).getBoundingClientRect().top + (el.matches('.events li')?el.parentElement.scrollTop:0);
-const movable = () => [...document.querySelectorAll('.agent,.events li:nth-child(-n+14),.grid,.tasks')];
+const movable = () => [...document.querySelectorAll('.agent,.events li:nth-child(-n+40),.grid,.tasks')];
 function glide(before) {
   glides.forEach(a=>a.cancel()); glides.clear(); if (calm()) return;
   for (const [el,was] of before) { if (!el.isConnected) continue; const d = was-offset(el); if (Math.abs(d)<1) continue;

@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead Agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%225%22 fill=%22%23141415%22/%3E%3Cpath fill=%22%23ededed%22 transform=%22translate(3.6 3.6) scale(.7)%22 d=%22M4 3h5.5v12.5h5.4V21H4zM16.9 15.5H21V21h-4.1z%22/%3E%3C/svg%3E">
+<!-- Design process: unslop by Damir Sokolovsky (@heydamir), CC BY 4.0 -->
+<style>
+:root {
+  --deep:#0f0f10; --page:#141415; --card:#19191b; --raised:#232325; --line:rgba(237,237,237,.08); --line-2:rgba(237,237,237,.16);
+  --text:#ededed; --text-2:#a9a9ae; --muted:#8c8c92;
+  --run:#4cc38a; --review:#82b1ec; --ask:#e9b44c; --stop:#ec6a6e; --rail:#5a5a60;
+  --btn:#ededed; --btn-text:#171717; --float:0 16px 40px rgba(0,0,0,.45);
+  --sans:system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI",Roboto,"Noto Sans","Ubuntu",sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono","Cascadia Code",Consolas,"DejaVu Sans Mono","Liberation Mono",monospace;
+  --ease:cubic-bezier(.22,1,.36,1); --ease-in-out:cubic-bezier(.77,0,.175,1); --ease-drawer:cubic-bezier(.32,.72,0,1);
+  color-scheme:dark;
+}
+[data-theme=light] {
+  --deep:#f4f4f5; --page:#fafafa; --card:#fff; --raised:#f0f0f1; --line:rgba(23,23,23,.09); --line-2:rgba(23,23,23,.18);
+  --text:#171717; --text-2:#525252; --muted:#6b6b6b;
+  --run:#12783a; --review:#2862a8; --ask:#8f5c00; --stop:#c62328; --rail:#a3a3a8;
+  --btn:#171717; --btn-text:#fff; --float:0 8px 24px rgba(0,0,0,.1);
+  color-scheme:light;
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--page); color:var(--text); font:400 14px/20px var(--sans); -webkit-font-smoothing:antialiased }
+h1,h2,h3,p,ul,ol,dl,dd { margin:0; padding:0 } ul,ol { list-style:none }
+button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left }
+:focus-visible { outline:2px solid var(--text); outline-offset:2px }
+[hidden] { display:none !important }
+.ico { width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round }
+.mono { font-family:var(--mono); font-size:12px; line-height:16px }
+.num { font-variant-numeric:tabular-nums }
+.dim { color:var(--muted) } .sec { color:var(--text-2) }
+.cut { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
+
+/* top bar */
+.top { height:56px; padding:0 32px; display:flex; align-items:center; gap:16px; background:var(--deep); border-bottom:1px solid var(--line) }
+.brand { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:600 }
+.brand svg { width:22px; height:22px }
+.ai { width:16px; height:16px; flex:none } .ai-claude { color:#d97757 } .ai-codex,.ai-cursor { color:var(--text) }
+.who { display:flex; align-items:center; gap:8px; min-width:0; font-size:13px; color:var(--text-2) }
+.meta { display:grid; gap:4px; min-width:0 }
+.lead .top-row { display:flex; align-items:center; gap:12px } .lead .top-row .ai { width:28px; height:28px } .lead .top-row p { font-size:13px; color:var(--text-2) }
+.run { position:relative }
+.run-btn { height:36px; padding:0 12px; display:flex; align-items:center; gap:8px; border-radius:8px; transition:background-color 160ms var(--ease) }
+.run-btn:hover,.icon-btn:hover { background:var(--raised) }
+.menu { position:absolute; z-index:20; top:44px; left:0; width:400px; padding:8px; background:var(--card); border:1px solid var(--line-2); border-radius:14px; box-shadow:var(--float) }
+.menu button { width:100%; min-height:48px; padding:4px 12px; border-radius:6px; display:grid; grid-template-columns:16px 1fr auto; gap:0 12px; align-items:center }
+.menu small { display:block } .menu { max-height:calc(100vh - 72px); overflow:auto } .menu button:hover { background:var(--raised) } .menu button[aria-current] { background:var(--raised) }
+.menu p { padding:8px 12px 4px; font-size:12px; line-height:16px; color:var(--muted) }
+.live { margin-left:auto; display:flex; align-items:center; gap:8px; color:var(--text-2); font-size:13px }
+.icon-btn { place-content:center; width:36px; height:36px; display:grid; place-items:center; border-radius:8px; color:var(--text-2); transition:background-color 160ms var(--ease) }
+
+main { max-width:1600px; margin:0 auto; padding:24px 32px 32px }
+.head { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:24px }
+h1 { font-size:28px; line-height:36px; font-weight:500 }
+.head p { margin-top:4px; color:var(--text-2) }
+.sum { display:flex; gap:32px } .sum div { display:flex; flex-direction:column-reverse }
+.sum dt { font-size:12px; line-height:16px; color:var(--muted) } .sum dd { font-size:20px; line-height:28px; font-weight:500; white-space:nowrap }
+
+.banner { display:flex; align-items:center; gap:12px; padding:12px 16px; margin-bottom:16px; background:var(--card); border:1px solid var(--ask); border-radius:12px }
+.banner.off { border-color:var(--line-2) } .banner .mk { flex:none }
+.banner b { font-weight:500 }
+
+/* panels */
+.grid { display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:16px }
+.panel { background:var(--card); border:1px solid var(--line); border-radius:14px; min-width:0 }
+.panel>header { height:56px; padding:0 20px; display:flex; align-items:center; justify-content:space-between; gap:16px; border-bottom:1px solid var(--line) }
+h2 { font-size:16px; line-height:24px; font-weight:500 }
+.seg { display:flex; padding:4px; gap:4px; background:var(--deep); border-radius:10px }
+.seg button { height:28px; padding:0 12px; border-radius:6px; color:var(--text-2); font-size:13px; transition:background-color 160ms var(--ease),color 160ms var(--ease) }
+.seg button[aria-pressed=true] { background:var(--raised); color:var(--text); box-shadow:inset 0 0 0 1px var(--line) }
+
+/* marks */
+.mk { width:16px; height:16px; flex:none; display:block }
+.s-running { color:var(--run) } .s-review { color:var(--review) } .s-blocked { color:var(--ask) } .s-accepted { color:var(--text-2) } .s-retired,.s-queued,.s-stopped { color:var(--muted) }
+
+/* scheme */
+.scheme { position:relative; display:grid; grid-template-columns:280px minmax(0,1fr); gap:56px; align-items:center; padding:24px 20px; min-height:480px }
+.wires { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.wires path { fill:none; stroke:var(--rail); stroke-width:1.5 } .wires .w-running { stroke:var(--run) } .wires .w-review { stroke:var(--review) } .wires .w-blocked { stroke:var(--ask) } .wires .w-queued { stroke-dasharray:2 5 }
+.none { padding:20px; color:var(--text-2) } .small { font-size:12px; line-height:16px } .wrap { overflow-wrap:anywhere; min-width:0 } .note { margin:4px 0 12px }
+.lead { position:relative; background:var(--raised); border:1px solid var(--line-2); border-radius:12px; padding:20px }
+.lead h3 { font-size:16px; line-height:24px; font-weight:500 }
+.lead .ask { margin:12px 0 16px; color:var(--text-2); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:6; overflow:hidden }
+.lead .now { padding-top:12px; border-top:1px solid var(--line) } .lead .now span { display:block; font-size:12px; line-height:16px; color:var(--muted); margin-bottom:4px }
+.agents { position:relative; display:flex; flex-direction:column; gap:8px }
+.agent { width:100%; min-height:64px; padding:12px 16px; display:grid; grid-template-columns:16px minmax(0,1fr) 160px 48px; gap:0 12px; align-items:center; background:var(--card); border:1px solid var(--line-2); border-radius:10px; transition:background-color 160ms var(--ease) }
+button.agent:hover,.agent[aria-expanded=true] { background:var(--raised) }
+.agent.sub { margin-left:32px; width:calc(100% - 32px) }
+.agent.s-retired-row,.agent.s-queued-row { border-color:var(--line) }
+.agent.s-stopped-row .ttl,.agent.s-retired-row .ttl,.agent.s-queued-row .ttl { color:var(--text-2) }
+.agent.s-queued-row { border-style:dashed; border-color:var(--line-2) }
+.ttl { display:block; font-weight:500 } .act { display:block; margin-top:2px; color:var(--text-2) }
+.time { text-align:right; color:var(--text-2) }
+
+/* context gauge: the notch marks the 70% limit */
+.gauge { display:grid; grid-template-columns:1fr 36px; gap:8px; align-items:center }
+.gauge i { position:relative; display:block; height:4px; border-radius:2px; background:var(--line-2) }
+.gauge i b { position:absolute; inset:0; border-radius:2px; background:var(--text-2); transform-origin:left; transform:scaleX(var(--v)); }
+.gauge i::after { content:""; position:absolute; left:70%; top:-4px; width:2px; height:12px; background:var(--text) ; box-shadow:0 0 0 2px var(--card) }
+.gauge.over i b { background:var(--ask) } .gauge span { text-align:right }
+
+.legend { display:flex; flex-wrap:wrap; gap:8px 20px; padding:12px 20px; border-top:1px solid var(--line); font-size:12px; line-height:16px; color:var(--text-2) }
+.legend span { display:flex; align-items:center; gap:8px } .legend .notch { width:2px; height:12px; background:var(--text) }
+
+/* time view */
+.track { padding:20px; min-height:480px } .track svg { display:block; width:100% }
+.track text { font:400 12px var(--sans); fill:var(--text-2) } .track .t-title { font-size:13px; fill:var(--text) } .track .t-ax { font-family:var(--mono); fill:var(--muted) }
+.track .hit { fill:transparent; cursor:pointer } .track .hit:hover { fill:var(--line) }
+
+/* events */
+.events { display:flex; flex-direction:column } .events ol { padding:8px 0; max-height:520px; overflow:auto; flex:1 }
+.events li button { width:100%; display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:0 12px; padding:8px 20px; transition:background-color 160ms var(--ease) }
+.events li button:hover { background:var(--raised) } .events .mk { margin-top:2px }
+.events small { display:block; font-size:13px; line-height:20px; color:var(--text-2) }
+
+/* table */
+.tasks { margin-top:16px } .scroll { overflow-x:auto }
+table { width:100%; border-collapse:collapse; min-width:1040px }
+th { height:40px; font-size:12px; font-weight:400; color:var(--muted); text-align:left } td { height:48px; border-top:1px solid var(--line) }
+th,td { padding:0 12px } th:first-child,td:first-child { padding-left:20px } th:last-child,td:last-child { padding-right:20px }
+.r { text-align:right } tbody tr.idle { cursor:default } tbody tr { cursor:pointer; transition:background-color 160ms var(--ease) } tbody tr:hover { background:var(--raised) }
+.st,.rev { white-space:nowrap } .st { display:flex; align-items:center; gap:8px; color:var(--text) } td .gauge { width:128px }
+.rev { display:flex; align-items:center; gap:4px } .rev i { width:12px; height:4px; border-radius:2px; background:var(--line-2) } .rev i.on { background:var(--text-2) } .rev span { margin-left:8px }
+
+/* details */
+.drawer { position:fixed; z-index:30; top:0; right:0; bottom:0; width:min(440px,100vw); overflow:auto; background:var(--card); border-left:1px solid var(--line-2); box-shadow:var(--float) }
+.drawer header { position:sticky; top:0; display:flex; gap:12px; justify-content:space-between; align-items:flex-start; padding:20px 20px 16px 24px; background:var(--card); border-bottom:1px solid var(--line) }
+.drawer section { padding:20px 24px; border-bottom:1px solid var(--line) } .drawer h3 { font-size:14px; line-height:20px; font-weight:500; margin-bottom:12px }
+.facts { display:grid; grid-template-columns:112px minmax(0,1fr); gap:8px 12px } .facts dt { color:var(--muted) } .facts dd { overflow-wrap:anywhere; min-width:0 }
+.drawer .gauge { grid-template-columns:1fr 40px } .big { font-size:28px; line-height:32px; font-weight:500 }
+.acts li { display:grid; grid-template-columns:60px minmax(0,1fr); gap:12px; padding:4px 0 } .acts code { overflow-wrap:anywhere }
+
+.empty { padding:96px 24px; text-align:center } .empty h2 { font-size:20px; line-height:28px; margin-bottom:8px } .empty p { color:var(--text-2) } .empty code { display:inline-block; margin-top:20px; padding:8px 12px; background:var(--raised); border-radius:8px }
+
+
+/* motion: transform, opacity and clip-path only; recipes from emilkowalski/skills (MIT) */
+button:not(.agent):active { transform:scale(.97) } .events li button:active,.menu button:active,.track button:active { transform:none }
+.run-btn,.icon-btn { transition:background-color 160ms ease,transform 160ms var(--ease) }
+.agent { transition:background-color 160ms ease,border-color 200ms ease } .ttl { transition:color 200ms ease }
+button.agent:disabled { cursor:default; background:var(--card) }
+.gauge i b { transition:transform 300ms var(--ease-in-out),background-color 200ms ease }
+main { transition:opacity 200ms ease } main[data-lost] { opacity:.6 }
+.lead .now b { display:flex; align-items:center; gap:8px; font-weight:400 }
+/* one real action of a subagent is one beat */
+.pulse { position:relative; display:block; width:16px; height:16px }
+.pulse::after { content:""; position:absolute; inset:1px; border:1.5px solid var(--run); border-radius:50%; opacity:0; pointer-events:none }
+/* wires and the packets that travel along them */
+.wires { z-index:0 } .lead,.agents { z-index:1 } .wires svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible } .wires svg.on { z-index:1 }
+.wires path { transition:stroke 200ms ease }
+.packet { position:absolute; z-index:2; left:-4px; top:-4px; width:8px; height:8px; border-radius:50%; background:var(--text) } .p-run { background:var(--run) } .p-review { background:var(--review) } .p-ask { background:var(--ask) }
+/* the active tab is a clipped copy, so its text and background move as one */
+.seg { position:relative } .seg button[aria-pressed=true] { background:none; box-shadow:none }
+.seg-on { position:absolute; inset:0; display:flex; gap:4px; padding:4px; pointer-events:none; clip-path:inset(4px var(--r,100%) 4px var(--l,0) round 6px); transition:clip-path 200ms var(--ease-in-out) }
+.seg-on span { height:28px; padding:0 12px; line-height:28px; font-size:13px; background:var(--raised); box-shadow:inset 0 0 0 1px var(--line); border-radius:6px }
+/* the menu grows out of its button, the drawer leaves the way it came */
+.menu { transform-origin:24px 0; opacity:0; transform:scale(.97); visibility:hidden; transition:opacity 120ms var(--ease),transform 120ms var(--ease),visibility 0s 120ms }
+.menu[data-open] { opacity:1; transform:none; visibility:visible; transition:opacity 160ms var(--ease),transform 160ms var(--ease) }
+.drawer { transform:translateX(100%); visibility:hidden; box-shadow:none; transition:transform 220ms var(--ease-drawer),visibility 0s 220ms }
+.drawer[data-open] { transform:none; visibility:visible; box-shadow:var(--float); transition:transform 300ms var(--ease-drawer) }
+/* opened from the keyboard: no motion */
+[data-instant] .menu,[data-instant] .drawer,[data-instant] .seg-on { transition:none !important }
+/* reduced motion: nothing travels, state changes still fade */
+[data-motion=calm] button:active { transform:none } [data-motion=calm] .gauge i b { transition:background-color 200ms ease } [data-motion=calm] .seg-on { transition:none }
+[data-motion=calm] .menu { transform:none } [data-motion=calm] .drawer { transform:none; opacity:0; transition:opacity 200ms ease,visibility 0s 200ms } [data-motion=calm] .drawer[data-open] { opacity:1; transition:opacity 200ms ease }
+.brand { flex:none; white-space:nowrap } .run,.run-btn { min-width:0 } .run-btn { max-width:100% }
+
+@media (max-width:1180px) { .grid { grid-template-columns:minmax(0,1fr) } .events ol { max-height:320px } .scheme { grid-template-columns:240px minmax(0,1fr); gap:48px } }
+@media (max-width:800px) {
+  .top { padding:0 16px; gap:8px } .live span,.run-btn .dim { display:none } .run-btn { max-width:180px } .menu { position:fixed; top:56px; left:16px; right:16px; width:auto }
+  main { padding:20px 16px 32px } .head { flex-direction:column; align-items:flex-start; gap:16px } h1 { font-size:24px; line-height:32px } .sum { gap:24px }
+  .scheme { grid-template-columns:minmax(0,1fr); gap:16px; padding:16px } .wires { display:none }
+  .agent { grid-template-columns:16px minmax(0,1fr) 48px } .agent .meta { grid-area:2/2/3/4; margin-top:8px } .agent .time { grid-area:1/3/2/4 } .agent.sub { margin-left:16px; width:calc(100% - 16px) }
+  .track { overflow-x:auto } .track svg { min-width:720px }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="m-running" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="3" fill="currentColor"/></symbol>
+  <symbol id="m-review" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4a4 4 0 0 1 0 8z" fill="currentColor"/></symbol>
+  <symbol id="m-blocked" viewBox="0 0 16 16"><path d="M8 2 14.5 13.5h-13z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.5v3M8 11.4v.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="m-accepted" viewBox="0 0 16 16"><path d="m3 8.5 3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="m-retired" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="m-queued" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2.9"/></symbol>
+  <!-- Agent marks: lobe-icons, MIT License, Copyright (c) 2023 LobeHub. The logos are trademarks of their owners -->
+  <symbol id="a-claude" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"/></symbol>
+  <symbol id="a-codex" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/></symbol>
+  <symbol id="a-cursor" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18"/></symbol>
+</svg>
+
+<div class="top">
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h5.5v12.5h5.4V21H4zM16.9 15.5H21V21h-4.1z"/></svg>Lead Agent</div>
+  <div class="run">
+    <button class="run-btn" id="runBtn" data-key="run" aria-expanded="false" aria-controls="runMenu" hidden><span id="runName" style="display:contents"></span><svg class="ico dim"><use href="#i-down"/></svg></button>
+    <div class="menu" id="runMenu" inert></div>
+  </div>
+  <div class="live" id="live" role="status"></div>
+  <button class="icon-btn" id="theme"><svg class="ico"><use href="#i-theme"/></svg></button>
+</div>
+
+<main id="main"></main>
+<aside class="drawer" id="drawer" inert></aside>
+
+<script type="application/json" id="languages">{}</script>
+<script>
+// Interface strings: a string with {x} becomes a function that fills it in
+const strings = v => typeof v!=='string' ? Object.fromEntries(Object.entries(v).map(([k,s])=>[k,strings(s)])) : v.includes('{') ? o => v.replace(/\{(\w+)\}/g,(_,k)=>o[k]??'') : v;
+const T = strings(JSON.parse(document.getElementById('languages').textContent));
+const HOSTS = { claude:'Claude Code', codex:'Codex', cursor:'Cursor' };
+const $ = (q,r=document) => r.querySelector(q), esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const saved = (k,v) => { try { return v===undefined ? localStorage.getItem('lead-agent-'+k) : localStorage.setItem('lead-agent-'+k,v) } catch { return null } };
+const root = document.documentElement;
+// The panel speaks the language of the run: the one in its ledger, or until that is written, the one of the request
+const SCRIPTS = [['ja',/[\u3040-\u30ff]/],['zh',/[\u4e00-\u9fff]/],['uk',/[іїєґ]/i],['ru',/[\u0400-\u04ff]/]];
+function language(r) {
+  const mine = navigator.languages.map(l=>l.slice(0,2)).find(l=>T[l]) || 'en';
+  if (!r) return mine; if (r.lang) return T[r.lang] ? r.lang : 'en';
+  const found = SCRIPTS.find(([,letters])=>letters.test(r.ask)); if (found) return found[0];
+  return r.ask && SCRIPTS.some(([l])=>l===mine) ? 'en' : mine;
+}
+let lang = language(null), t = T[lang];
+let view = saved('view')==='time' ? 'time' : 'scheme', wanted = decodeURIComponent(location.hash.slice(1)), open = null;
+let runs = [], run = null, ready = false, skew = 0, heard = 0, lost = null, known = null, source;
+root.dataset.theme = saved('theme')==='light' ? 'light' : 'dark';
+
+const clock = () => lost ? heard+skew : Date.now()+skew;               // server time; frozen while disconnected
+const until = () => run.end || clock();
+const dur = ms => { const s = Math.max(0,Math.floor(ms/1000)), h = Math.floor(s/3600), m = Math.floor(s/60)%60, p = n => String(n).padStart(2,'0'); return h ? `${h}:${p(m)}:${p(s%60)}` : `${m}:${p(s%60)}` };
+const at = ms => new Date(ms).toLocaleTimeString(lang==='en'?'en-GB':lang,{ hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23' });
+const when = ms => new Date(ms).toDateString()===new Date().toDateString() ? at(ms).slice(0,5) : new Date(ms).toLocaleDateString(lang==='en'?'en-GB':lang,{ day:'numeric', month:'short' });
+const spent = a => a.segments.filter(s=>s[2]!=='blocked').reduce((n,[f,e]) => n+Math.max(0,(e??until())-f),0);
+const agent = id => run.agents.find(a=>a.id===id), total = a => spent(a)+(a.after ? total(agent(a.after)) : 0);
+const hostName = h => HOSTS[h] || t.other;
+
+const mark = s => `<svg class="mk s-${s}" role="img" aria-label="${t.status[s]}"><use href="#m-${s==='stopped'?'retired':s}"/></svg>`;
+const gauge = v => v==null ? `<span class="dim small">${t.noData}</span>` : `<span class="gauge ${v>70?'over':''}" title="${t.context} ${v}%, ${t.limit}"><i style="--v:${Math.min(v,100)/100}"><b></b></i><span class="mono num">${v}%</span></span>`;
+const ai = h => HOSTS[h] ? `<svg class="ai ai-${h}" role="img" aria-label="${HOSTS[h]}"><use href="#a-${h}"/></svg>` : '';
+const label = (m,e) => m ? `${esc(m)}${e?` <span class="dim">${esc(e)}</span>`:''}` : `<span class="dim">${t.noData}</span>`;
+const who = a => `<span class="who" title="${esc([hostName(run.host),a.model,a.effort&&'effort '+a.effort].filter(Boolean).join(', '))}">${ai(run.host)}<span class="cut">${label(a.model,a.effort)}</span></span>`;
+
+function doing(a) {
+  if (a.status==='blocked') return a.note || a.report?.open || t.status.blocked;
+  if (a.status==='retired') return a.next ? (a.context==null?t.replacedBy:t.replacedAt)({ n:a.context, a:agent(a.next).name }) : t.replaced;
+  if (a.status==='running') return a.acts[0] ? t.act[a.acts[0].kind]({ x:a.acts[0].text }) : a.note || t.began;
+  return a.report?.result || a.note || t.status[a.status];
+}
+function leadNow() {
+  const of = s => run.agents.filter(a=>a.status===s), L = t.leadNow;
+  if (run.mark==='accepted') return L.accepted; if (run.mark==='stopped') return L.stopped({ t:at(run.last) });
+  if (of('blocked').length) return L.blocked; if (of('review').length) return L.review({ x:of('review')[0].task });
+  return of('running').length ? L.running({ n:of('running').length }) : L.idle;
+}
+
+function render() {
+  const main = $('#main'); main.toggleAttribute('data-lost',!!lost);
+  lang = language(run); t = T[lang]; root.lang = lang; $('#theme').title = t.theme; $('#theme').setAttribute('aria-label',t.theme);
+  live(); $('#runBtn').hidden = !run; menuItems();
+  if (!run) { document.title = 'Lead Agent'; paint(main, ready ? `<section class="panel empty" data-key="empty"><h2>${t.empty}</h2><p>${t.emptyNote}</p><code class="mono">/lead-agent</code></section>` : ''); drawer(); return; }
+  const title = run.title || run.project, count = s => run.agents.filter(a=>a.status===s).length, tasks = run.agents.filter(a=>!a.next);
+  document.title = `${count('blocked')?'! ':''}${title}, Lead Agent`;
+  paint($('#runName'),`${ai(run.host)}<span class="cut">${esc(run.project)}</span><span class="dim">${esc(hostName(run.host))}</span>`);
+  paint(main,`
+  <div class="head" data-key="head"><div><h1>${esc(title)}</h1><p>${esc(run.project)}, ${esc(hostName(run.host))}</p></div>
+    <dl class="sum num">${[count('running'),count('review'),t.of({ a:count('accepted'), b:tasks.length+run.queued.length }),`<span id="total">${dur(until()-run.start)}</span>`].map((v,i)=>`<div><dt>${i===3&&run.end?t.took:Object.values(t.sum)[i]}</dt><dd data-key="n${i}">${v}</dd></div>`).join('')}</dl></div>
+  ${lost?`<div class="banner off" data-key="lost">${mark('blocked')}<div><b>${t.stale({ t:at(clock()) })}</b> <span class="sec">${t.staleNote}</span></div></div>`:''}
+  ${run.agents.filter(a=>a.status==='blocked').map(a=>`<div class="banner" data-key="b-${esc(a.id)}">${mark('blocked')}<div><b>${esc(doing(a))}</b> <span class="sec">${HOSTS[run.host]?t.answerIn({ h:HOSTS[run.host] }):t.answer}</span></div></div>`).join('')}
+  <div class="grid" data-key="grid">
+    <section class="panel"><header><h2>${t.who}</h2><div class="seg">${['scheme','time'].map(v=>`<button data-view="${v}" data-key="v-${v}" aria-pressed="${view===v}">${t[v]}</button>`).join('')}<div class="seg-on" data-keep data-key="on-${lang}" aria-hidden="true">${['scheme','time'].map(v=>`<span>${t[v]}</span>`).join('')}</div></div></header>
+      ${view==='scheme' ? scheme() : '<div class="track" id="track" data-key="track" data-keep></div>'}
+      <div class="legend">${['running','review','accepted','retired','queued'].map(s=>`<span>${mark(s)}${t.status[s]}</span>`).join('')}<span><i class="notch"></i>${t.limit}</span></div></section>
+    <section class="panel events"><header><h2>${t.events}</h2><span class="mono dim num">${run.events.length}</span></header>${run.events.length?`<ol tabindex="0" aria-label="${t.events}">${run.events.map(event).join('')}</ol>`:`<p class="none">${t.noEvents}</p>`}</section>
+  </div>
+  ${tasks.length+run.queued.length?table(tasks):''}`);
+  tabs();
+  if (view==='scheme') wires(); else drawTime();
+  drawer();
+}
+const stamp = e => e.t+e.id+e.kind, KIND = { start:'running', replace:'running', revision:'running', report:'review' };
+function event(e) {
+  const a = agent(e.id), h = t.ev[e.kind], text = typeof h==='function' ? h({ a:e.other, n:e.n }) : h;
+  return `<li data-key="${esc(stamp(e))}"><button data-open="${esc(e.id)}">${mark(KIND[e.kind]||e.kind)}<span class="wrap"><span class="mono dim">${esc(a?.name)}</span> ${esc(text)}<small>${esc(e.kind==='blocked'&&e.note||a?.task)}</small></span><time class="mono dim num">${at(e.t)}</time></button></li>`;
+}
+function scheme() {
+  const used = new Set(), keyOf = a => { const k = 't-'+a.task.toLowerCase(); if (a.after||used.has(k)) return 'a-'+a.id; used.add(k); return k };
+  const rows = run.agents.map(a => `<button class="agent ${a.after?'sub':''} s-${a.status}-row" data-open="${esc(a.id)}" data-key="${esc(keyOf(a))}" data-state="${a.status}" ${a.after?`data-after="${esc(a.after)}"`:''} aria-expanded="${open===a.id}"><span class="pulse">${mark(a.status)}</span><span class="cut"><span class="ttl cut" title="${esc(a.task)}">${esc(a.task)}</span><span class="act cut" title="${esc(doing(a))}">${esc(doing(a))}</span></span><span class="meta">${who(a)}${gauge(a.context)}</span><span class="time mono num" data-dur="${esc(a.id)}">${dur(spent(a))}</span></button>`)
+    .concat(run.queued.map(q => `<button class="agent s-queued-row" data-key="t-${esc(q.toLowerCase())}" data-state="queued" disabled><span class="pulse">${mark('queued')}</span><span class="cut"><span class="ttl cut" title="${esc(q)}">${esc(q)}</span><span class="act cut">${t.queuedNote}</span></span></button>`));
+  return `<div class="scheme" id="scheme" data-key="scheme"><div class="wires" data-keep aria-hidden="true"></div>
+    <div class="lead" id="lead"><div class="top-row">${ai(run.host)}<div><h3>${t.lead}</h3>${run.model?`<p>${label(run.model,run.effort)}</p>`:''}</div></div>${run.ask?`<p class="ask" title="${esc(run.ask)}">${esc(run.ask)}</p>`:'<p class="ask"></p>'}<p class="now"><span>${t.now}</span><b>${run.mark==='accepted'?mark('accepted'):''}${esc(leadNow())}</b></p></div>
+    <div class="agents">${rows.join('') || `<p class="none">${t.noAgents}</p>`}</div></div>`;
+}
+const lines = new Map();
+function wires() {
+  const box = $('#scheme'), host = $('.wires'); if (!box||getComputedStyle(host).display==='none') { lines.clear(); return }
+  const o = box.getBoundingClientRect(), l = $('#lead').getBoundingClientRect(), x0 = l.right-o.left, y0 = l.top+l.height/2-o.top, seen = new Set();
+  box.querySelectorAll('.agent').forEach(el => { const s = el.dataset.state, key = el.dataset.open||el.dataset.key, r = el.getBoundingClientRect(), x = r.left-o.left, y = r.top+r.height/2-o.top;
+    const mx = x0+28, d = y-y0, k = Math.min(10,Math.abs(d)/2)*Math.sign(d), q = Math.abs(k), route = `M${x0} ${y0}H${mx-q}q${q} 0 ${q} ${k}V${y-k}q0 ${k} ${q} ${k}H${x}`;
+    const p = el.dataset.after && el.previousElementSibling.getBoundingClientRect(), top = p && p.bottom-o.top;
+    let line = lines.get(key); if (!line?.isConnected) { line = document.createElementNS(NS,'svg'); line.append(document.createElementNS(NS,'path')); host.append(line); lines.set(key,line) }
+    line.route = route; line.box = p ? [top,o.width-x,o.height-y-2,x-18] : [0,o.width-x,0,x0]; line.down = !!p;
+    line.classList.toggle('on',['running','review','blocked'].includes(s)); const path = line.firstChild; path.setAttribute('class','w-'+s); path.setAttribute('d',p ? `M${x-16} ${top}V${y-8}q0 8 8 8H${x}` : route); seen.add(key) });
+  lines.forEach((line,key) => { if (!seen.has(key)) { line.remove(); lines.delete(key) } });
+}
+function reveal(line,delay) {     // drawn from the lead to the subagent, or down from the one it replaces
+  if (!line?.isConnected) return; const [a,b,c,d] = line.box, w = $('.wires').clientWidth, h = $('.wires').clientHeight;
+  play(line,[{ clipPath:line.down?`inset(${a}px ${b}px ${h-a}px ${d}px)`:`inset(0 ${w-d}px 0 ${d}px)` },{ clipPath:`inset(${a}px ${b}px ${c}px ${d}px)` }],240,{ easing:IN_OUT, delay:+delay||0 });
+}
+function table(tasks) {
+  const c = Object.values(t.cols), none = '<span class="dim">—</span>';
+  return `<section class="panel tasks" data-key="tasks"><header><h2>${t.tasks}</h2></header><div class="scroll"><table><thead><tr>${c.map((n,i)=>`<th${i>5?' class="r"':''}>${n}</th>`).join('')}</tr></thead><tbody>
+  ${tasks.map(a => `<tr data-open="${esc(a.id)}" data-key="${esc(a.after?'a-'+a.id:'r-'+a.id)}"><td class="wrap">${esc(a.task)}</td><td><span class="st">${mark(a.status)}${t.status[a.status]}</span></td><td class="mono">${a.after?`<span class="dim">${esc(agent(a.after).name)} → </span>`:''}${esc(a.name)}</td><td>${who(a)}</td><td><span class="rev">${[0,1,2].map(i=>`<i class="${i<a.revisions?'on':''}"></i>`).join('')}<span class="mono num sec">${t.of({ a:a.revisions, b:3 })}</span></span></td><td>${gauge(a.context)}</td><td class="r mono num">${a.files??none}</td><td class="r mono num" data-total="${esc(a.id)}">${dur(total(a))}</td></tr>`).join('')}
+  ${run.queued.map(q => `<tr class="idle"><td class="wrap">${esc(q)}</td><td><span class="st">${mark('queued')}${t.status.queued}</span></td><td class="mono dim">${t.nobody}</td>${`<td>${none}</td>`.repeat(3)}${`<td class="r">${none}</td>`.repeat(2)}</tr>`).join('')}
+  </tbody></table></div></section>`;
+}
+function drawTime() {
+  const box = $('#track'); if (!box) return;
+  const rows = run.agents, step = 52, top = 72, W = Math.max(720,box.clientWidth-40), H = Math.max(440,top+rows.length*step+8), L = 248, R = W-16, t0 = run.start, now = until()-t0;
+  const unit = [15,30,60,120,180,300,600,900,1800,3600,7200,14400,43200,86400].map(s=>s*1000).find(u=>now*1.03/u<=7) || Math.ceil(now/7/864e5)*864e5, end = Math.max(unit,Math.ceil(now*1.03/unit)*unit), x = v => L+(R-L)*Math.min(1,Math.max(0,v-t0)/end);
+  const ly = 44, col = { run:'var(--run)', review:'var(--review)', blocked:'var(--ask)' }, y = i => top+i*step+step/2, fit = s => s.length>32?s.slice(0,31)+'…':s;
+  let g = ''; for (let v=0;v<=end;v+=unit) g += `<path d="M${x(t0+v)} 24V${H-8}" stroke="var(--line)"/><text class="t-ax" x="${x(t0+v)}" y="14" text-anchor="${v===end?'end':'middle'}">${dur(v)}</text>`;
+  g += `<text class="t-title" x="0" y="${ly+4}">${t.lead}</text><path d="M${x(t0)} ${ly}H${x(t0+now)}" stroke="var(--text-2)" stroke-width="2"/>`;
+  rows.forEach((a,i) => { const s0 = a.segments[0][0], p = a.after && rows.findIndex(b=>b.id===a.after), done = !['running','review','blocked'].includes(a.status);
+    if (a.after) { const sx = x(rows[p].segments.at(-1)[1]??until()), ex = x(s0); g += `<path d="M${sx} ${y(p)}C${sx+10} ${y(p)} ${ex-10} ${y(i)} ${ex} ${y(i)}" fill="none" stroke="var(--text-2)" stroke-width="1.5"/>`; }
+    else { const sx = Math.round(x(s0)/6)*6; g += `<path d="M${sx} ${ly}V${y(i)}" stroke="var(--rail)" stroke-dasharray="2 4"/>`; }
+    a.segments.forEach(([f,e,k]) => { g += `<path d="M${x(f)} ${y(i)}H${Math.max(x(e??until()),x(f)+2)}" stroke="${done&&k==='run'?'var(--rail)':col[k]}" stroke-width="${k==='run'?6:3}"/>` });
+    let free = -1; a.segments.filter(s=>s[2]==='run').slice(1).forEach(s => { if (x(s[0])>free) { g += `<text x="${x(s[0])}" y="${y(i)-10}">${t.rework}</text>`; free = x(s[0])+72 } });
+    const ex = x(a.segments.at(-1)[1]??until()); g += `<g class="s-${a.status}"><circle cx="${ex}" cy="${y(i)}" r="9" fill="var(--card)"/><use href="#m-${a.status==='stopped'?'retired':a.status}" x="${ex-8}" y="${y(i)-8}" width="16" height="16"/></g>`;
+    g += `<text class="t-title" x="0" y="${y(i)-3}">${esc(fit(a.task))}</text>${HOSTS[run.host]?`<g class="ai-${run.host}"><use href="#a-${run.host}" x="0" y="${y(i)+3}" width="14" height="14"/></g>`:''}<text x="${HOSTS[run.host]?20:0}" y="${y(i)+14}">${esc([a.model||a.name,a.context==null?'':t.ctx({ n:a.context })].filter(Boolean).join(', '))}</text><rect class="hit" data-open="${esc(a.id)}" x="0" y="${y(i)-step/2+2}" width="${W}" height="${step-4}" rx="6"><title>${esc(a.task)}</title></rect>`;
+  });
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:${H}px" role="img" aria-label="${t.time}">${g}</svg>`;
+}
+function drawer() {
+  const a = run && open && agent(open), d = $('#drawer'), was = d.hasAttribute('data-open') && d.dataset.id; d.toggleAttribute('data-open',!!a); d.inert = !a; if (!a) return;
+  const f = [t.facts.id,t.facts.agent,t.cols.model,t.facts.effort,t.cols.revisions,t.facts.started,t.facts.replaced], c = a.context; d.dataset.id = a.id; d.setAttribute('aria-label',a.task); if (was!==a.id) d.scrollTop = 0;
+  const facts = [[f[0],`<span class="mono">${esc(a.id)}</span>`],[f[1],`<span class="st">${ai(run.host)}${esc(hostName(run.host))}</span>`],[f[2],label(a.model)],[f[3],esc(a.effort)],[f[4],t.of({ a:a.revisions, b:3 })],[f[5],`<span class="num">${at(a.segments[0][0])}</span>`],[f[6],a.after&&`<span class="mono">${esc(agent(a.after).name)}</span>`]].filter(p=>p[1]);
+  paint(d,`<header><div class="wrap"><h2>${esc(a.task)}</h2><span class="st sec">${mark(a.status)}${t.status[a.status]}</span></div><button class="icon-btn" id="close" data-key="close" aria-label="${t.close}"><svg class="ico"><use href="#i-x"/></svg></button></header>
+  <section><h3>${t.context}</h3>${c==null?`<p class="sec">${t.noCtx}</p>`:`<p class="big num">${c}%</p><p class="sec note">${c<=70?t.left({ n:70-c }):a.next?esc(t.overNext({ a:agent(a.next).name })):t.over}${a.compacted?`. ${t.compacted}`:''}</p>${gauge(c)}`}</section>
+  <section><dl class="facts">${facts.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></section>
+  <section><h3>${t.report}</h3>${a.report?`<dl class="facts">${Object.entries(a.report).map(([k,v])=>`<dt>${t.rep[k]}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`:`<p class="sec">${esc(a.note||t.noReport)}</p>`}</section>
+  <section><h3>${t.acts}</h3>${a.acts.length?`<ul class="acts">${a.acts.map(s=>`<li><time class="mono dim num">${at(s.t)}</time><code class="mono">${esc(s.text)}</code></li>`).join('')}</ul>`:`<p class="sec">${t.noActs}</p>`}</section>`);
+  if (was && was!==a.id) d.querySelectorAll('section').forEach(s=>play(s,[{ opacity:.3 },{ opacity:1 }],140));
+}
+function live() {
+  const s = lost ? ['blocked',t.lost({ n:Math.round((Date.now()-lost)/1000) })] : !ready ? null : !run ? ['queued',t.waiting] : run.mark==='accepted' ? ['accepted',t.done] : run.mark==='stopped' ? ['stopped',t.still] : ['running',t.live];
+  paint($('#live'),s ? `${mark(s[0])}<span>${s[1]}</span>` : '');
+}
+function menuItems() {
+  const past = r => ['accepted','stopped'].includes(r.mark), item = r => `<button data-run="${esc(r.id)}" ${r.id===run?.id?'aria-current="true"':''}>${ai(r.host)||'<span></span>'}<span class="cut">${esc(r.project)}<small class="sec cut">${esc(r.title)}</small></span>${past(r)?`<span class="dim num">${when(r.last)}</span>`:mark(r.mark)}</button>`;
+  paint($('#runMenu'),[[t.today,runs.filter(r=>!past(r))],[t.before,runs.filter(past)]].filter(g=>g[1].length).map(([n,l])=>`<p>${n}</p>${l.map(item).join('')}`).join(''));
+}
+const menu = v => { $('#runMenu').toggleAttribute('data-open',v); $('#runMenu').inert = !v; $('#runBtn').setAttribute('aria-expanded',v) };
+
+/* ---- motion ---- */
+const EASE = 'cubic-bezier(.22,1,.36,1)', IN_OUT = 'cubic-bezier(.77,0,.175,1)', NS = 'http://www.w3.org/2000/svg';
+let pace = 1;
+const calm = () => root.dataset.motion==='calm', later = (wait,fn) => setTimeout(fn,wait*pace);
+const gentle = matchMedia('(prefers-reduced-motion:reduce)'), setMotion = () => { root.dataset.motion = gentle.matches?'calm':'full' };
+gentle.addEventListener('change',setMotion); setMotion();
+function play(el,frames,duration,options={}) {
+  if (!el || document.hidden) return;
+  if (calm()) { if (!('opacity' in frames[0])) return; frames = frames.map(f=>({ opacity:f.opacity??1 })) }
+  return el.animate(frames,{ easing:EASE, fill:'backwards', ...options, duration:duration*pace, delay:(options.delay||0)*pace });
+}
+const RISE = [{ opacity:0, transform:'translateY(-8px)' },{ opacity:1, transform:'none' }];
+
+// Update the page in place, so that elements keep their transitions, focus and scroll
+function paint(host,html) { const box = document.createElement('template'); box.innerHTML = html; morph(host,box.content) }
+function morph(host,fresh) {
+  const keyed = new Map([...host.children].filter(n=>n.dataset.key).map(n=>[n.dataset.key,n])); let at = host.firstChild;
+  for (const next of [...fresh.childNodes]) {
+    const key = next.dataset?.key, old = key ? keyed.get(key) : at && !at.dataset?.key && at.nodeName===next.nodeName ? at : null;
+    if (!old || old.nodeName!==next.nodeName) { host.insertBefore(next,at); continue }
+    if (old===at) at = at.nextSibling; else host.insertBefore(old,at);
+    if (next.nodeType!==1) { if (old.data!==next.data) old.data = next.data; continue }
+    if (next.hasAttribute('data-keep')) continue;       // drawn by script
+    for (const { name,value } of [...next.attributes]) if (old.getAttribute(name)!==value) old.setAttribute(name,value);
+    for (const { name } of [...old.attributes]) if (!next.hasAttribute(name)) old.removeAttribute(name);
+    morph(old,next);
+  }
+  while (at) { const next = at.nextSibling; at.remove(); at = next }
+}
+
+// Elements pushed aside by new ones glide to their place
+const glides = new Map(), frame = el => el.matches('.agent') ? $('#scheme') : el.matches('.events li') ? el.parentElement : $('#main');
+const offset = el => el.getBoundingClientRect().top - frame(el).getBoundingClientRect().top + (el.matches('.events li')?el.parentElement.scrollTop:0);
+const movable = () => [...document.querySelectorAll('.agent,.events li:nth-child(-n+14),.grid,.tasks')];
+function glide(before) {
+  glides.forEach(a=>a.cancel()); glides.clear(); if (calm()) return;
+  for (const [el,was] of before) { if (!el.isConnected) continue; const d = was-offset(el); if (Math.abs(d)<1) continue;
+    const a = play(el,[{ transform:`translateY(${d}px)` },{ transform:'none' }],240,{ easing:IN_OUT }); if (a) { glides.set(el,a); a.finished.then(()=>glides.delete(el),()=>{}) } }
+  if (glides.size) follow();
+}
+function follow() { wires(); if (glides.size) requestAnimationFrame(follow) }
+function leave(el) { const r = el.getBoundingClientRect(), ghost = el.cloneNode(true); Object.assign(ghost.style,{ position:'fixed', left:r.left+'px', top:r.top+'px', width:r.width+'px', margin:0, pointerEvents:'none' }); document.body.append(ghost);
+  const a = play(ghost,[...RISE].reverse(),160); a ? a.finished.finally(()=>ghost.remove()) : ghost.remove() }
+
+// A packet shows who handed what to whom: a task goes to the subagent, a report comes back
+function packet(id,tone,back) {
+  const line = lines.get(id), host = $('.wires'); if (!line?.isConnected || !host || calm() || document.hidden) return;
+  const path = document.createElementNS(NS,'path'), steps = 28; path.setAttribute('d',line.route); const length = path.getTotalLength();
+  const frames = Array.from({ length:steps+1 },(_,i)=>{ const p = path.getPointAtLength(length*(back?steps-i:i)/steps); return { transform:`translate(${p.x}px,${p.y}px)` } });
+  const dot = document.createElement('i'); dot.className = 'packet p-'+tone; host.append(dot);
+  dot.animate(frames,{ duration:480*pace, easing:IN_OUT }).finished.finally(()=>dot.remove());
+}
+const card = id => document.querySelector(`.agent[data-open="${CSS.escape(id)}"]`);
+const beat = id => { if (!calm()) card(id)?.querySelector('.pulse')?.animate([{ transform:'scale(.95)', opacity:.7 },{ transform:'scale(1.9)', opacity:0 }],{ duration:480*pace, easing:EASE, pseudoElement:'::after' }) };
+function stampMark(el,status) { if (status==='accepted'&&!calm()) play(el,[{ clipPath:'inset(0 100% 0 0)' },{ clipPath:'inset(0 0 0 0)' }],240); else play(el,[{ opacity:0, transform:'scale(.9)' },{ opacity:1, transform:'none' }],180) }
+
+function motion(was,before,counts,banners) {
+  if (document.hidden || !run) return;
+  if (!was || was.id!==run.id) {      // another run: one short entrance
+    play($('#main'),[{ opacity:.4 },{ opacity:1 }],200);      // never from zero: a page that gets no frames must stay readable
+    if (view==='scheme') { document.querySelectorAll('.agent').forEach((el,i)=>play(el,RISE,240,{ delay:[0,50,90,120,140,150][Math.min(i,5)] })); lines.forEach(line=>reveal(line)) }
+    return;
+  }
+  glide(before);
+  const old = new Map(was.agents.map(a=>[a.id,a])), taken = new Set(was.queued.map(q=>q.toLowerCase())), room = { delay:glides.size?140:0 }; let turn = 0;   // first the space opens, then the new element takes it
+  for (const a of run.agents) {
+    const p = old.get(a.id), el = card(a.id), wait = glides.size?300:0;
+    if (!p) {
+      if (el && !taken.has(a.task.toLowerCase())) { play(el,RISE,240,room); reveal(lines.get(a.id),room.delay) }
+      later(wait+60*turn++,()=>packet(a.id,'run')); continue;
+    }
+    if (p.status!==a.status) {
+      document.querySelectorAll(`[data-open="${CSS.escape(a.id)}"]:not(li *) .mk`).forEach(m=>stampMark(m,a.status));
+      if (a.status==='review') later(wait+60*turn++,()=>packet(a.id,'review',true));
+      if (a.status==='blocked') later(wait+60*turn++,()=>packet(a.id,'ask',true));
+      if (a.status==='running') later(wait+60*turn++,()=>packet(a.id,'run'));
+    }
+    if (a.acts[0] && a.acts[0].t!==p.acts[0]?.t) { beat(a.id); play(el?.querySelector('.act'),[{ opacity:.4 },{ opacity:1 }],160) }
+  }
+  document.querySelectorAll('.sum dd[data-key]').forEach(dd => { if (counts.has(dd.dataset.key) && counts.get(dd.dataset.key)!==dd.textContent) play(dd,[{ opacity:0, transform:'translateY(6px)' },{ opacity:1, transform:'none' }],180) });
+  document.querySelectorAll('.banner').forEach(el => { if (!banners.has(el.dataset.key)) play(el,RISE,240,room) });
+  document.querySelectorAll('.events li').forEach(el => { if (!before.has(el) && known && !known.has(el.dataset.key)) play(el,RISE,240,room) });
+  if (run.mark==='accepted' && was.mark!=='accepted') {       // the one celebration: every accepted task comes home
+    run.agents.filter(a=>!a.next).forEach((a,i)=>later(240+60*i,()=>packet(a.id,'done',true)));
+    play($('.lead .now .mk'),[{ clipPath:'inset(0 100% 0 0)' },{ clipPath:'inset(0 0 0 0)' }],240,{ delay:760 });
+  }
+}
+function instantly(fn) { if ('instant' in root.dataset) return fn(); root.dataset.instant = ''; fn(); void root.offsetWidth; delete root.dataset.instant }
+function tabs() { document.querySelectorAll('.seg').forEach(seg => { const on = seg.querySelector('[aria-pressed=true]'), copy = seg.querySelector('.seg-on'); if (!on||!copy) return; const first = !copy.style.getPropertyValue('--l'); const set = () => { copy.style.setProperty('--l',on.offsetLeft+'px'); copy.style.setProperty('--r',seg.clientWidth-on.offsetLeft-on.offsetWidth+'px') }; first ? instantly(set) : set() }) }
+
+function receive(d) {
+  const was = lost ? null : run, back = lost && run; if (d.run?.id!==run?.id) { known = null; open = null }
+  const before = new Map(movable().map(el=>[el,offset(el)])), counts = new Map([...document.querySelectorAll('.sum dd[data-key]')].map(n=>[n.dataset.key,n.textContent])), banners = new Map([...document.querySelectorAll('.banner')].map(n=>[n.dataset.key,n]));
+  skew = d.now-Date.now(); heard = Date.now(); lost = null; ready = true; runs = d.runs; run = d.run;
+  banners.forEach((el,key) => { if (key!=='lost' && was?.id===run?.id && run?.agents.find(a=>'b-'+a.id===key)?.status!=='blocked') leave(el) });
+  render(); if (!back) motion(was,before,counts,banners); known = run && new Set(run.events.map(stamp));
+}
+function connect() {
+  source?.close(); source = new EventSource('/events?run='+encodeURIComponent(wanted));
+  source.onopen = () => { if (lost) { lost = null; render() } };
+  source.onmessage = e => receive(JSON.parse(e.data));
+  source.onerror = () => { if (!lost) { lost = heard = Date.now(); render() } if (source.readyState===2) setTimeout(connect,3000) };
+}
+setInterval(() => {
+  live(); if (!run||run.end||lost) return;
+  $('#total').textContent = dur(until()-run.start);
+  document.querySelectorAll('[data-dur]').forEach(e => e.textContent = dur(spent(agent(e.dataset.dur))));
+  document.querySelectorAll('[data-total]').forEach(e => e.textContent = dur(total(agent(e.dataset.total))));
+  if (view==='time' && Math.floor(Date.now()/1000)%5===0) drawTime();
+},1000);
+const click = e => {
+  const b = q => e.target.closest(q);
+  if (b('#runBtn')) return menu(!$('#runMenu').hasAttribute('data-open')); menu(false);
+  if (b('#theme')) { root.dataset.theme = root.dataset.theme==='dark'?'light':'dark'; return saved('theme',root.dataset.theme) }
+  if (b('[data-run]')) { wanted = b('[data-run]').dataset.run; history.replaceState(null,'','#'+encodeURIComponent(wanted)); return connect() }
+  if (b('[data-view]')) { view = b('[data-view]').dataset.view; saved('view',view); render(); return void play($(view==='time'?'#track':'#scheme'),[{ opacity:0 },{ opacity:1 }],150) }
+  if (b('#close')) { open = null; return render() }
+  if (b('[data-open]')) { const id = b('[data-open]').dataset.open; open = open===id||!agent(id) ? null : id; render(); return $('#close')?.focus({ preventScroll:true }) }
+  if (open && !b('.drawer')) { open = null; render() }
+};
+// a click without a pointer comes from the keyboard, and that gets no motion
+document.addEventListener('click', e => e.detail ? click(e) : instantly(()=>click(e)));
+document.addEventListener('keydown', e => { if (e.key==='Escape') instantly(()=>{ menu(false); if (open) { open=null; render() } }) });
+addEventListener('resize', () => { if (run) { view==='scheme' ? wires() : drawTime(); tabs() } });
+render(); connect();
+</script>
+</body>
+</html>

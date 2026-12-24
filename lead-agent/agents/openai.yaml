@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lead Agent"
+  short_description: "Manages background subagents: hands out tasks, checks results, and returns work for revision"
+  default_prompt: "Use $lead-agent to split this work between subagents and manage them until it is done."

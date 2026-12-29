@@ -18,7 +18,7 @@ After explicit approval of version N, prepare src/handoff.json from the actual s
       "description": "Saves profile changes",
       "parent": "screen.0",
       "size": {"heightPx": 44, "width": "fill"},
-      "states": {"default": {"background": "a"}, "disabled": {"opacity": 0.45}},
+      "states": {"default": {"background": "primary", "color": "on-primary"}, "disabled": {"opacity": 0.45}},
       "typography": "button"
     }
   },
@@ -27,7 +27,7 @@ After explicit approval of version N, prepare src/handoff.json from the actual s
 }
 ```
 
-List every screen from profile.screens and its component IDs in views. For each ID, document purpose, hierarchy, dimensions, constraints, spacing, typography, colors, borders, effects, applicable states, and variants. Include responsive behavior, animations, transitions, and asset references. The colors a, bg, ink, and paper come from profile.colors. Document additional tokens separately in handoff.json.
+List every screen from profile.screens and its component IDs in views. For each ID, document purpose, hierarchy, dimensions, constraints, spacing, typography, colors, borders, effects, applicable states, and variants. Include responsive behavior, animations, transitions, and asset references. Refer to colors by role. The roles and their values in every theme come from profile.themes and are added to design.json and DESIGN.md automatically. Document additional tokens separately in handoff.json.
 
 ```sh
 python3 "SKILL/scripts/build.py" approve --version N --out ".agents/design"

@@ -13,6 +13,7 @@ from urllib.parse import quote
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 KINDS = ("desktop", "website", "game", "mobile", "watch")
+COLOR = re.compile(r"#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\([0-9., ]+\)")
 
 
 def read(path):
@@ -43,8 +44,33 @@ def initialize(out, kind):
     shutil.copytree(ASSETS / kind, src)
     profile = json.loads(read(src / "profile.json"))
     profile["designId"] = uuid.uuid4().hex
+    # A template lists only the colors that differ from the shared themes.
+    extra = {theme["id"]: theme for theme in profile.get("themes", [])}
+    profile["themes"] = json.loads(read(ASSETS / "shared" / "themes.json"))
+    for theme in profile["themes"]:
+        theme["colors"].update(extra.get(theme["id"], {}).get("colors", {}))
     save(src / "profile.json", encode(profile))
     save(out / "feedback.json", "[]")
+
+
+def validate_themes(themes):
+    if not isinstance(themes, list) or not themes:
+        raise ValueError("themes")
+    if len({theme["id"] for theme in themes}) != len(themes):
+        raise ValueError("Theme ids must be unique")
+    roles = {role for theme in themes for role in theme["colors"]}
+    roles |= set(json.loads(read(ASSETS / "shared" / "themes.json"))[0]["colors"])
+    for theme in themes:
+        if not re.fullmatch("[a-z][a-z0-9-]*", theme["id"]) or not theme["name"]:
+            raise ValueError("Check the id and name of each theme")
+        if theme["scheme"] not in ("light", "dark"):
+            raise ValueError(f'Theme {theme["id"]}: scheme must be light or dark')
+        missing = sorted(roles - set(theme["colors"]))
+        if missing:
+            raise ValueError(f'Theme {theme["id"]} has no color for {", ".join(missing)}')
+        for role, value in theme["colors"].items():
+            if not re.fullmatch("[a-z][a-z0-9-]*", role) or not COLOR.fullmatch(value):
+                raise ValueError(f'Theme {theme["id"]}, color {role}: use #RRGGBB, #RRGGBBAA or rgba()')
 
 
 def validate(profile, specification=None):
@@ -54,9 +80,16 @@ def validate(profile, specification=None):
         names = profile[key]
         if not isinstance(names, list) or not names or len(set(names)) != len(names):
             raise ValueError(key)
-    for key in ("a", "bg", "ink", "paper"):
-        if not re.fullmatch("#[0-9a-fA-F]{6}", profile["colors"][key]):
-            raise ValueError(key)
+    if "themes" in profile:
+        validate_themes(profile["themes"])
+        sizes = profile.get("sizes")
+        if sizes is not None and (len(sizes) != len(profile["platforms"]) or not all(
+                len(size) == 2 and all(isinstance(n, int) and 180 <= n <= 4096 for n in size) for size in sizes)):
+            raise ValueError("sizes: give [width, height] for each platform, 180 to 4096")
+    else:
+        for key in ("a", "bg", "ink", "paper"):
+            if not re.fullmatch("#[0-9a-fA-F]{6}", profile["colors"][key]):
+                raise ValueError(key)
     if specification is None:
         return
     for key in ("components", "views", "typography", "spacing", "interactions"):
@@ -69,6 +102,14 @@ def validate(profile, specification=None):
     for key, component in specification["components"].items():
         if not component.get("description") or not component.get("states"):
             raise ValueError(f"Provide a description and states for {key}")
+
+
+def color_table(tokens):
+    names = list(tokens)
+    lines = ["| Role | " + " | ".join(names) + " |", "| --- |" + " --- |" * len(names)]
+    for role in tokens[names[0]]:
+        lines.append(f"| `{role}` | " + " | ".join(f"`{tokens[name][role]}`" for name in names) + " |")
+    return "\n".join(lines)
 
 
 def design_document(spec, snapshot):
@@ -87,6 +128,9 @@ def design_document(spec, snapshot):
                        ("spacing", "Spacing"), ("assets", "Assets")):
         if spec.get(key):
             lines.append(f"## {title}")
+            if key == "tokens" and all(isinstance(value, dict) for value in spec[key].values()):
+                lines.append(color_table(spec[key]))
+                continue
             entries = []
             for name, value in spec[key].items():
                 text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
@@ -136,19 +180,31 @@ def publish(out, spec, page):
 
 def build(out, approve=None):
     src = out / "src"
-    shared = ASSETS / "shared"
     profile = json.loads(read(src / "profile.json"))
     validate(profile)
+    # Prototypes made before themes keep their original look, version and approval.
+    themed = "themes" in profile
+    shared = ASSETS / ("shared" if themed else "legacy")
     def shared_text(name):
         local = src / "shared" / name
         return read(local if local.is_file() else shared / name)
 
     shell = shared_text("shell.html")
-    style = shared_text("style.css") + "\n" + read(src / "style.css")
-    app = shared_text("helpers.js") + "\n" + read(src / "app.js")
-    if profile["platform"] == "mobile":
-        style += "\n" + read(src / "devices.css")
-        app += "\n" + read(src / "devices.js")
+    if themed:
+        devices = profile["platform"] == "mobile"
+        styles = [shared_text("kit.css"), shared_text("style.css")]
+        scripts = [shared_text("icons.js"), shared_text("helpers.js")]
+        if devices:
+            styles.append(read(src / "devices.css"))
+            scripts.append(read(src / "devices.js"))
+        style = "\n".join(styles + [read(src / "style.css")])
+        app = "\n".join(scripts + [read(src / "app.js")])
+    else:
+        style = shared_text("style.css") + "\n" + read(src / "style.css")
+        app = shared_text("helpers.js") + "\n" + read(src / "app.js")
+        if profile["platform"] == "mobile":
+            style += "\n" + read(src / "devices.css")
+            app += "\n" + read(src / "devices.js")
     review = shared_text("review.js")
     digest = hashlib.sha256(encode([profile, shell, style, app, review]).encode()).hexdigest()
     page = out / "prototype.html"
@@ -160,7 +216,9 @@ def build(out, approve=None):
         version = int(previous[2]) + int(previous[3] != digest)
     meta = dict(schemaVersion=1, designVersion=version, sourceHash=digest,
                 designId=profile["designId"], platform=profile["platform"],
-                brand=profile["brand"], tokens=profile["colors"],
+                brand=profile["brand"],
+                tokens={theme["id"]: theme["colors"] for theme in profile["themes"]}
+                if themed else profile["colors"],
                 screens=profile["screens"], platforms=profile["platforms"])
     target = out / "design.json"
     spec = json.loads(read(target)) if target.exists() else None

@@ -1,0 +1,77 @@
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui;color:#202431;height:100dvh;display:flex;flex-direction:column}
+button,select,input,textarea{font:inherit;color:inherit;border:0;background:transparent;border-radius:8px;padding:8px 11px;cursor:pointer}
+button:hover,select:hover{background:#9196ad28}
+button:not(.pin):active{transform:translateY(1px)}
+button:focus-visible{outline:2px solid #628aff}
+button:disabled{opacity:.45}
+header,footer,.row,nav,.progress,.chart{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header,footer{padding:10px 15px;flex-wrap:wrap;font-size:13px}
+header{background:#171824;color:white}
+header select{background:#303140;color:white}
+option{background:white;color:black}
+footer{justify-content:center}
+select,input,textarea{background:#eff1f7}
+header b{letter-spacing:2px}
+.on,aside .on{background:#5651de;color:white}
+main{display:flex;min-height:0;flex:1}
+#stage{flex:1;min-width:0;overflow:auto;position:relative;background:radial-gradient(#c7cbd5 1px,transparent 1px) 0 0/18px 18px,#e8ebf1}
+#frame{position:absolute;transform-origin:0 0;box-shadow:0 16px 45px #1721392b}
+aside{width:min(345px,55vw);padding:16px;overflow:auto;overflow-wrap:anywhere}
+aside button{font-size:13px}
+aside textarea,aside input{width:100%;cursor:text}
+aside article{border:1px solid #dfe1e9;margin:10px 0;padding:12px;border-radius:12px}
+aside p{white-space:pre-wrap}
+output,#reveal{position:fixed;bottom:55px;left:12px;background:#242537;color:white;padding:12px;border-radius:12px;z-index:10}
+.pick{outline:3px solid #6864ff!important;outline-offset:-3px;cursor:crosshair}
+.pin{position:absolute;background:#554beb;color:white;border:2px solid white;border-radius:50% 50% 50% 0;z-index:5;padding:4px;min-width:29px;transform:translateY(-90%)}
+.tree{text-align:left;display:block;width:100%}
+.swatch{display:inline-block;width:18px;height:18px;border:1px solid #8885;vertical-align:middle;border-radius:5px}
+small{font-size:.8em;letter-spacing:.06em;opacity:.8}
+hr{border:none;border-top:1px solid #89899940;margin:20px 0}
+
+.app{color:var(--ink);background:var(--bg);width:100%;height:100%;overflow:auto;position:relative;container-type:inline-size;font-size:16px;scrollbar-width:thin}
+.app h1{font-size:34px;line-height:1.12;letter-spacing:-.04em}
+.app button{display:inline-flex;align-items:center;justify-content:center;padding:12px 16px}
+.app .cta{background:var(--a);color:var(--paper);font-weight:600}
+.app section{background:var(--paper);border-radius:16px;padding:24px;margin:18px 0}
+.app .cta:hover{filter:brightness(1.15)}
+.app .cta:active{filter:brightness(.8)}
+
+@media(max-width:700px){header,footer{font-size:11px;padding:5px}
+header button,footer button,select{padding:6px}
+aside{padding:7px}
+header b{display:none}
+}
+
+#sheet{position:sticky;inset:0;height:100%;overflow:auto;padding:24px;background:#f2f3f8;z-index:4}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:15px;margin-top:20px}
+.tiles article{background:white;border-radius:14px;padding:18px;cursor:pointer}
+.tiles article:hover{outline:2px solid #5651de}
+.holder{display:grid;place-items:center;min-height:150px;max-height:260px;overflow:auto;background:#9296aa30;padding:16px;margin:14px 0}
+.holder>svg{height:165px;width:100%;position:static;z-index:auto}
+.tiles code{font-size:11px;color:#626383}
+.game .quest{color:#fff3d6}
+.game .overlay{color:#fff3d6}
+.watch .cta{background:#ccff48;color:#171718}
+.mobile .progress{color:#fafafa;background:#285c44}
+.ring{background:radial-gradient(closest-side,#285c44 80%,transparent 81%),conic-gradient(#d3fd8a var(--percent),#ffffff30 0)}
+
+.comment-action,.transfer,.hint{background:#ebeaff;color:#3932b6;font-weight:600}
+
+.comment-action:hover,.transfer:hover{background:#d6d3ff}
+
+.hint{padding:15px;border-radius:12px;font-weight:400}
+
+details{margin-top:12px}
+summary{cursor:pointer}
+
+select,select:hover,header select,header select:hover{
+ appearance:none;-webkit-appearance:none;padding-inline:12px 36px;
+ background-image:linear-gradient(45deg,transparent 49%,currentColor 50% 70%,transparent 71%),linear-gradient(-45deg,transparent 49%,currentColor 50% 70%,transparent 71%);
+ background-size:6px 6px;background-position:right 17px center,right 12px center;background-repeat:no-repeat
+}
+
+header select:hover{background-color:#464762}
+
+header>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}

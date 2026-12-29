@@ -3,7 +3,7 @@
   "brand": "Aster",
   "screens": [
     "World",
-    "Equipment",
+    "Inventory",
     "Pause"
   ],
   "platforms": [
@@ -13,11 +13,19 @@
   ],
   "width": 1280,
   "height": 720,
-  "colors": {
-    "a": "#e4be79",
-    "bg": "#101b27",
-    "ink": "#ffefd0",
-    "paper": "#1d3344"
-  },
-  "itemCount": 3
+  "sizes": [
+    [
+      1280,
+      720
+    ],
+    [
+      1280,
+      720
+    ],
+    [
+      915,
+      412
+    ]
+  ],
+  "itemCount": 9
 }

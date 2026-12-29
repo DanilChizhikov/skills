@@ -22,19 +22,19 @@ Start every invocation by inspecting the directory where the user invoked the sk
 
 ## 3. Create or update the prototype
 
-Read the [workflow](references/workflow.md) and the relevant platform sources in `assets/<type>/`. Use the template to understand interactions. Adapt the sample product, content, flows, illustrations, and styling to the project. Preserve the visual language and stable IDs across revisions. Implementing the actual app is a separate task.
+Read the [workflow](references/workflow.md), the [visual style](references/visual-style.md), and the relevant platform sources in `assets/<type>/`. The template sets the level of finish: keep its components, states, and spacing discipline, and replace the sample product, content, flows, and illustrations. If the project has its own visual language, apply it instead of the template's colors and type. Preserve the visual language and stable IDs across revisions. Implementing the actual app is a separate task.
 
-- `desktop` — Include the desktop, system bar, tray menu, and window states. On macOS, position the window controls on the left with a 14 px inset, 12 px diameter, and 8 px gaps. Use platform-specific panels for Windows and Linux.
+- `desktop` — Include the desktop, system bar, tray menu, and window states. Keep the window movable and resizable, and check the layout at its minimum, default, and maximized size. On macOS, position the window controls on the left with a 14 px inset, 12 px diameter, and 8 px gaps. Use platform-specific panels for Windows and Linux.
 - `website` — Check responsive pages, navigation, and form states on desktop, tablet, and narrow screens.
 - `game` — Show the HUD in context, overlays, inventory, or other relevant game flows. Account for input methods, readability, and safe areas.
 - `mobile` — Cover iOS and Android models, four rotations, cutouts, safe areas, and folds. Keep the Duo dock visible. Test both app positions in split view only on fully unfolded Duo and Fold devices. Adapt dock navigation to the product. Device dimensions are illustrative.
 - `watch` — Check round and rectangular screens, quick actions, and edge clipping.
 
-Check dropdowns in the prototype and review toolbar. Reserve 36 px at the trailing edge and position the arrow 12 px from the edge. Use native HTML select elements with `appearance: none` and a custom arrow. Test long labels, hover, focus, and narrow widths. Keep 8 px between adjacent toolbar buttons.
+Check every screen in all themes. Check dropdowns in the prototype and review toolbar. Reserve 36 px at the trailing edge and position the arrow 12 px from the edge. Use native HTML select elements with `appearance: none` and a custom arrow. Test long labels, hover, focus, and narrow widths. Keep 8 px between adjacent toolbar buttons.
 
 ## 4. Review the design
 
-Open the prototype and walk through the primary flow. Check visual quality, state links, and comment persistence after reloading. Use a temporary copy for test comments. Provide a working link, the HTML file path, restart instructions, and a short guide to commenting.
+Open the prototype and walk through the primary flow. Check visual quality against the visual style, state links, and that comments can be added, edited, and deleted and persist after reloading. Use a temporary copy for test comments. Provide a working link, the HTML file path, restart instructions, and a short guide to commenting.
 
 When feedback arrives, read the [feedback workflow](references/feedback.md), apply changes, and repeat verification. Stop at review until the user explicitly approves the specific design. An empty comment list or an approved plan does not establish design approval.
 

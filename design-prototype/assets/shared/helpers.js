@@ -1,10 +1,21 @@
-const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s))
-const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
-const labels=Object.create(null), icons={sun:'M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',drop:'M12 2Q-2 17 12 22Q26 17 12 2Z',book:'M12 6Q6 3 2 5V20Q6 18 12 21Q18 18 22 20V5Q18 3 12 6V21',heart:'M12 21C-10 6 7-3 12 7C17-3 34 6 12 21Z',gem:'M2 8L7 3H17L22 8L12 22ZM2 8H22M7 3L12 22L17 3',blade:'M3 21L9 15M5 11L13 19M8 14L17 3L22 2L21 7L10 16',shield:'M12 2L21 6Q22 18 12 22Q2 18 3 6Z'}
-const icon=k=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[k]}"/></svg>`
-function id(key,label){if(!/^[a-zA-Z0-9_.-]+$/.test(key))throw Error('Invalid data-design-id: '+key); labels[key]=label;return `data-design-id="${key}"`}
-const btn=(key,title,action,cls='',label=title)=>`<button ${id(key,label)} class="${cls}" data-act="${action}">${title}</button>`
-const title=(text)=>`<h1 ${id('title.'+s.page,'Heading · '+text)}>${text}</h1>`
-const rows=(arr,f)=>arr.map(f).join('')
-const {platform:project,brand,screens,platforms,width:W,height:H,designId}=profile
-const {a:accent,bg,ink,paper}=profile.colors
+// Global helpers for app.js. The review panel keeps its own names inside `rv`.
+const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const {platform:project,brand,screens,platforms}=profile
+const labels=Object.create(null)
+const icon=(name,cls='')=>{if(!Object.hasOwn(ICONS,name))throw Error('Unknown icon: '+name);return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`}
+const rows=(list,f)=>list.map(f).join('')
+function id(key,label){if(!/^[a-zA-Z0-9_.-]+$/.test(key))throw Error('Invalid data-design-id: '+key);labels[key]=label;return `data-design-id="${key}"`}
+// key, content, action, class, accessible name. The name defaults to the text of the content.
+const btn=(key,html,action,cls='',label)=>{const plain=html.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();return `<button ${id(key,label||plain)} class="${cls}" data-act="${action}"${plain?'':` aria-label="${label}" title="${label}"`}>${html}</button>`}
+const ib=(key,name,action,label,cls='')=>`<button ${id(key,label)} class="ib ${cls}" data-act="${action}" aria-label="${label}" title="${label}">${icon(name)}</button>`
+const sw=(key,on,action,label)=>`<button ${id(key,label)} class="sw" role="switch" aria-checked="${!!on}" aria-label="${label}" data-act="${action}"></button>`
+const prow=(key,name,hint,control)=>`<div class="prow" ${id(key,name)}><div class="tx"><b>${name}</b>${hint?`<span>${hint}</span>`:''}</div>${control}</div>`
+const av=(name,color)=>`<span class="av" style="background:${color}" title="${esc(name)}">${esc(name.split(' ').map(x=>x[0]).join(''))}</span>`
+const title=text=>`<h1 ${id('title.'+s.page,'Heading · '+text)}>${text}</h1>`
+const menu=(key,label,items,style='')=>`<div class="menu" role="menu" style="${style}" ${id(key,label)}>${items}</div>`
+const dialog=(key,name,hint,body,foot,style='')=>`<div class="scrim"><div class="dlg" role="dialog" aria-modal="true" aria-label="${name}" style="${style}" ${id(key,name)}><div class="dh"><div class="grow"><h2>${name}</h2>${hint?`<p>${hint}</p>`:''}</div>${ib(key+'.close','x','dismiss','Close')}</div>${body?`<div class="db">${body}</div>`:''}<div class="df">${foot}</div></div></div>`
+const toast=(text,hint='')=>`<div class="toast" role="status" ${id('toast','Notification')}>${icon('check-c')}<div><b>${text}</b>${hint}</div></div>`
+const errorBox=(name,hint)=>`<div class="blank" ${id('state.error','Error state')}><div class="bigic" style="color:var(--danger-text)">${icon('alert','s20')}</div><h2>${name}</h2><p>${hint}</p>${btn('state.retry',icon('refresh','s14')+'Try again','retry','btn primary')}</div>`
+const emptyBox=(name,head,hint,action)=>`<div class="blank" ${id('state.empty','Empty state')}><div class="bigic">${icon(name,'s20')}</div><h2>${head}</h2><p>${hint}</p>${btn('state.action',icon('plus','s14')+action,'retry','btn primary')}</div>`
+const skeleton=(...sizes)=>`<div style="display:grid;gap:14px" ${id('state.loading','Loading state')}>${rows(sizes,([w,h])=>`<span class="skel" style="width:${w};height:${h}px"></span>`)}</div>`

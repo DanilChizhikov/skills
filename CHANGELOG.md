@@ -7,6 +7,12 @@
 - `lead-agent` turns the main session into a lead that only manages subagents: it hands out tasks, checks results, and returns work for revision, without editing project files itself. It works in Claude Code, Codex, Cursor, and other agents that can run subagents. The skill asks for the subagents' model and effort when the request does not name them, and hands further work to a new subagent once the current one's context is more than 70% full. Messages, the ledger, and reports follow the language the user writes in, English by default; the output language can be set through `project-context.md`.
 - `lead-agent` has a live panel in the browser for macOS, Linux, and Windows. It shows the lead and its subagents with their agent, model, effort, context use, revisions, and reports, as a map and as a timeline, and animates each handover, report, and replacement, with a calmer version for reduced motion. The page follows the language of the run and is available in nine languages. The panel reads the local logs of Claude Code and Codex, runs only on your computer, and needs Python 3.9 or later without packages.
 
+### Changed
+
+- `design-prototype` has a new visual style for all five templates, with light and dark themes, a shared set of components, and real icons. Prototypes made earlier keep their look, version, and approval.
+- In the desktop template, the app window can be moved and resized, and the layout adapts to its width.
+- The review panel is redesigned. Comments can be edited in place and deleted with undo.
+
 ## [0.1.0]
 
 ### Added

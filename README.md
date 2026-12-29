@@ -34,7 +34,7 @@ Add `--list` to see the available skills without installing them. To use a local
 
 ### `design-prototype`
 
-Build an interactive HTML prototype from an existing project or a new idea. The skill includes templates for desktop apps, responsive websites, game interfaces, phones and foldables, and watches.
+Build an interactive HTML prototype from an existing project or a new idea. The skill includes templates for desktop apps, responsive websites, game interfaces, phones and foldables, and watches. They share one visual style with light and dark themes, which gives way to the project's own design when it has one.
 
 In Codex, try this from your project directory.
 
@@ -42,7 +42,7 @@ In Codex, try this from your project directory.
 Use $design-prototype to create a mobile prototype for booking an appointment. Include date selection, available time slots, and a confirmation screen.
 ```
 
-Open the prototype in your browser and use **Add comment** to leave feedback on an element. The local preview saves comments to `feedback.json`. You can also share the standalone `prototype.html` and export comments as JSON. Once you explicitly approve a version, the skill produces `DESIGN.md` and saves the matching HTML and JSON snapshots.
+Open the prototype in your browser and use **Comment** to leave feedback on an element. You can edit or delete comments later. The local preview saves them to `feedback.json`. You can also share the standalone `prototype.html` and export comments as JSON. Once you explicitly approve a version, the skill produces `DESIGN.md` and saves the matching HTML and JSON snapshots.
 
 See the [skill instructions](design-prototype/SKILL.md) and [build workflow](design-prototype/references/workflow.md) for the full process.
 

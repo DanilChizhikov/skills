@@ -1,9 +1,11 @@
 """Test the log readers, the run state, and the panel server end to end."""
 import datetime
+import errno
 import http.client
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import tempfile
@@ -268,6 +270,123 @@ class LedgerFileTests(Case):
                          ("cursor", "game", "Email login", "accepted", 35, 1, None))
 
 
+class StateAndRestartTests(Case):
+    def test_atomic_state_publish_retries_only_transient_sharing_failure(self):
+        old = {"port": 42, "key": "old"}
+        new = {"port": 42, "key": "old", "launch": "new"}
+        monitor.save_state("server.json", old)
+        replace = os.replace
+        error = PermissionError(errno.EACCES, "synthetic sharing violation")
+        error.winerror = 32
+
+        def retry(source, destination):
+            self.assertEqual(monitor.load_state("server.json", {}), old)
+            if attempts.call_count == 1:
+                raise error
+            return replace(source, destination)
+
+        with mock.patch.object(monitor.os, "replace", side_effect=retry) as attempts:
+            monitor.save_state("server.json", new)
+        self.assertEqual(attempts.call_count, 2)
+        self.assertEqual(monitor.load_state("server.json", {}), new)
+        self.assertEqual(list(monitor.state_dir().glob("server.json.*")), [])
+
+    def test_atomic_state_publish_timeout_leaves_previous_state_and_no_temp(self):
+        old = {"port": 42, "key": "old"}
+        monitor.save_state("server.json", old)
+        error = PermissionError(errno.EACCES, "synthetic persistent sharing violation")
+        error.winerror = 32
+        with mock.patch.object(monitor.os, "replace", side_effect=error) as attempts, \
+                mock.patch.object(monitor.time, "monotonic", side_effect=[0.0, monitor.STATE_REPLACE_SECONDS]):
+            with self.assertRaises(PermissionError):
+                monitor.save_state("server.json", {"port": 42, "key": "new"})
+        self.assertEqual(attempts.call_count, 1)
+        self.assertEqual(monitor.load_state("server.json", {}), old)
+        self.assertEqual(list(monitor.state_dir().glob("server.json.*")), [])
+
+    def test_unrelated_state_publish_failure_is_not_retried(self):
+        monitor.save_state("server.json", {"key": "old"})
+        error = PermissionError(errno.EACCES, "synthetic unrelated failure")
+        with mock.patch.object(monitor.os, "replace", side_effect=error) as attempts:
+            with self.assertRaises(PermissionError):
+                monitor.save_state("server.json", {"key": "new"})
+        self.assertEqual(attempts.call_count, 1)
+        self.assertEqual(monitor.load_state("server.json", {}), {"key": "old"})
+        self.assertEqual(list(monitor.state_dir().glob("server.json.*")), [])
+
+    def test_port_probe_requires_bind_and_listen_not_only_connection_refused(self):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+            listener.bind(("127.0.0.1", 0))
+            port = listener.getsockname()[1]
+            listener.listen(1)
+            self.assertFalse(monitor.port_available(port))
+        self.assertTrue(monitor.port_available(port))
+
+    def test_halt_waits_for_real_port_readiness_and_reports_timeout(self):
+        state = {"port": 42, "key": "synthetic"}
+        with mock.patch.object(monitor, "ask_server", side_effect=["0" * 16, "stopping"]), \
+                mock.patch.object(monitor, "port_available", side_effect=[False, True]) as probe, \
+                mock.patch.object(monitor.time, "sleep"):
+            self.assertIs(monitor.halt(state), True)
+            self.assertEqual(probe.call_count, 2)
+        with mock.patch.object(monitor, "ask_server", side_effect=["0" * 16, "stopping"]), \
+                mock.patch.object(monitor, "port_available", return_value=False) as probe, \
+                mock.patch.object(monitor.time, "monotonic", side_effect=[0.0, monitor.PORT_RELEASE_SECONDS]):
+            self.assertIs(monitor.halt(state), False)
+            self.assertEqual(probe.call_count, 1)
+        with mock.patch.object(monitor, "ask_server", return_value=None), \
+                mock.patch.object(monitor, "port_available", return_value=True):
+            self.assertIsNone(monitor.halt(state))
+        with mock.patch.object(monitor, "ask_server", return_value=None) as ask, \
+                mock.patch.object(monitor, "port_available", return_value=False):
+            self.assertIs(monitor.halt(state), False)
+            ask.assert_called_once_with(state)
+
+    def test_start_refuses_to_launch_replacement_if_previous_port_stays_owned(self):
+        state = {"port": 42, "key": "synthetic"}
+        with mock.patch.object(monitor, "load_state", return_value=state), \
+                mock.patch.object(monitor, "ask_server", return_value="0" * 16), \
+                mock.patch.object(monitor, "build_id", return_value="1" * 16), \
+                mock.patch.object(monitor, "halt", return_value=False), \
+                mock.patch.object(monitor, "register"), \
+                mock.patch.object(monitor, "launch") as launch, \
+                mock.patch("sys.stderr") as errors:
+            self.assertEqual(monitor.start(42, False), 1)
+            launch.assert_not_called()
+            self.assertIn("previous panel did not release", "".join(call.args[0] for call in errors.write.call_args_list))
+
+
+    def test_unresponsive_recorded_port_refuses_new_panel_and_preserves_state(self):
+        state = {"port": 42, "key": "synthetic"}
+        monitor.save_state("server.json", state)
+        with mock.patch.object(monitor, "ask_server", return_value=None), \
+                mock.patch.object(monitor, "port_available", return_value=False), \
+                mock.patch.object(monitor, "register"), \
+                mock.patch.object(monitor, "launch") as launch, \
+                mock.patch("sys.stderr") as errors:
+            self.assertEqual(monitor.start(42, False), 1)
+            launch.assert_not_called()
+            self.assertIn("could not be authenticated", "".join(call.args[0] for call in errors.write.call_args_list))
+        self.assertEqual(monitor.load_state("server.json", {}), state)
+
+    def test_failed_asset_initialization_closes_listener_and_does_not_retry_bind(self):
+        closed = []
+        original_close = monitor.Server.server_close
+
+        def close(server):
+            original_close(server)
+            closed.append(server.socket.fileno())
+
+        with mock.patch.object(monitor.Server, "server_close", close), \
+                mock.patch.object(monitor, "build_id", side_effect=OSError("synthetic asset read failure")) as build, \
+                mock.patch("sys.stderr") as errors:
+            self.assertEqual(monitor.serve(0, True), monitor.START_INIT_FAILED)
+            self.assertEqual(build.call_count, 1)
+            self.assertEqual(closed, [-1])
+            self.assertIn("Could not initialize", "".join(call.args[0] for call in errors.write.call_args_list))
+        self.assertIsNone(monitor.load_state("server.json", None))
+
+
 class ServerTests(Case):
     def request(self, state, path, method="GET", **headers):
         connection = http.client.HTTPConnection("127.0.0.1", state["port"], timeout=10)
@@ -319,8 +438,12 @@ class ServerTests(Case):
         self.assertEqual(self.message(events)["run"]["agents"][0]["status"], "review")
 
         # a restart keeps the port, even with a page still connected
-        self.assertIn("stopped", self.command("stop").stdout)
-        self.assertEqual(self.command("start", "--no-open", "--port", str(state["port"])).stdout.strip(), link)
+        stopped = self.command("stop")
+        self.assertEqual(stopped.returncode, 0, stopped.stderr)
+        self.assertIn("stopped", stopped.stdout)
+        restarted = self.command("start", "--no-open", "--port", str(state["port"]))
+        self.assertEqual(restarted.returncode, 0, restarted.stderr)
+        self.assertEqual(restarted.stdout.strip(), link)
         self.assertIn("stopped", self.command("stop").stdout)
         self.assertIn("not running", self.command("stop").stdout)
 

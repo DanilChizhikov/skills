@@ -35,6 +35,7 @@ STATE_REPLACE_SECONDS = 2.0
 PORT_RELEASE_SECONDS = 5.0
 START_BIND_FAILED = 2
 START_STATE_FAILED = 3
+START_INIT_FAILED = 4
 STATUSES = {"queued", "running", "review", "accepted", "blocked", "retired"}
 ROW = re.compile(r"(?:^[+\s]*|['\"`])\|((?:[^|\n]{0,600}\|){7})", re.M)
 REPORT = re.compile(r"^[\s*#-]*(Result|Files|Checks|Open)[*\s]*:[*\s]*(.*)$", re.I)
@@ -666,20 +667,35 @@ def build_id():
     return digest.hexdigest()[:16]
 
 
+class PanelBindError(OSError):
+    pass
+
+
+class PanelInitializationError(OSError):
+    pass
+
+
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     # on Windows this option would let two servers share the port
     allow_reuse_address = os.name != "nt"
 
     def __init__(self, port, key):
-        super().__init__(("127.0.0.1", port), Handler)
-        self.key, self.build, self.watcher = key, build_id(), Watcher()
-        # the strings go into the page as data, "<" is escaped so that they cannot close the tag
-        strings = json.dumps(json.loads(LANGUAGES.read_text(encoding="utf-8")), ensure_ascii=False).replace("<", "\\u003c")
-        self.page = PAGE.read_bytes().replace(b'id="languages">{}<', f'id="languages">{strings}<'.encode())
-        script = re.search(rb"<script>(.*?)</script>", self.page, re.S)[1]
-        self.script_hash = base64.b64encode(hashlib.sha256(script).digest()).decode()
-        self.viewers, self.seen, self.closing = 0, time.time(), False
+        try:
+            super().__init__(("127.0.0.1", port), Handler)
+        except OSError as error:
+            raise PanelBindError("Could not bind the local panel listener.") from error
+        try:
+            self.key, self.build, self.watcher = key, build_id(), Watcher()
+            # the strings go into the page as data, "<" is escaped so that they cannot close the tag
+            strings = json.dumps(json.loads(LANGUAGES.read_text(encoding="utf-8")), ensure_ascii=False).replace("<", "\\u003c")
+            self.page = PAGE.read_bytes().replace(b'id="languages">{}<', f'id="languages">{strings}<'.encode())
+            script = re.search(rb"<script>(.*?)</script>", self.page, re.S)[1]
+            self.script_hash = base64.b64encode(hashlib.sha256(script).digest()).decode()
+            self.viewers, self.seen, self.closing = 0, time.time(), False
+        except Exception as error:
+            self.server_close()
+            raise PanelInitializationError("Could not initialize the local panel.") from error
 
     def server_bind(self):
         socketserver.TCPServer.server_bind(self)    # skips a slow host name lookup
@@ -800,10 +816,17 @@ def port_available(port):
         return False
 
 
+def panel_health(state):
+    reply = ask_server(state)
+    return reply if isinstance(reply, str) and re.fullmatch(r"[0-9a-f]{16}", reply) else None
+
+
 def halt(state):
     """Return None for no authenticated server, False for a release timeout, or True when reusable."""
-    if not ask_server(state, "/stop", "POST"):
-        return None
+    if not panel_health(state) or ask_server(state, "/stop", "POST") != "stopping":
+        # An unauthenticated or unresponsive listener is not ours to stop.
+        # Never report "not running" while its recorded port remains occupied.
+        return None if port_available(state["port"]) else False
     deadline = time.monotonic() + PORT_RELEASE_SECONDS
     while True:
         if port_available(state["port"]):
@@ -823,11 +846,14 @@ def serve(port, background):
     try:
         try:
             server = Server(port, key)
-        except OSError:
+        except PanelBindError:
             server = Server(0, key)     # the usual port is taken
-    except OSError:
+    except PanelBindError:
         print("Could not bind the local panel listener.", file=sys.stderr)
         return START_BIND_FAILED
+    except PanelInitializationError:
+        print("Could not initialize the local panel.", file=sys.stderr)
+        return START_INIT_FAILED
     state = dict(port=server.server_port, key=key, launch=os.environ.get("LEAD_AGENT_LAUNCH"))
     try:
         save_state("server.json", state)
@@ -876,27 +902,30 @@ def launch(port, mark):
 
 def start(port, show):
     state = load_state("server.json", {})
-    running = ask_server(state) if state.get("port") else None
+    running = panel_health(state) if state.get("port") else None
     try:
         register()
         if running and running != build_id():       # the skill was updated
-            if halt(state) is not True:
+            if halt(state) is False:
                 raise OSError("the previous panel did not release its port")
             running = None
         if not running:
+            if state.get("port") and not port_available(state["port"]):
+                raise OSError("the recorded panel port is occupied but its server could not be authenticated")
             state_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
             mark = secrets.token_hex(8)     # not the process ID: a virtual environment on Windows starts Python through another process
             process = launch(port, mark)
             for _ in range(50):
                 time.sleep(0.2)
                 state = load_state("server.json", {})
-                if state.get("launch") == mark and ask_server(state):
+                if state.get("launch") == mark and panel_health(state):
                     break
                 code = process.poll()
                 if code is not None:
                     reason = {
                         START_BIND_FAILED: "the server could not bind its loopback listener",
                         START_STATE_FAILED: "the server could not publish its local state",
+                        START_INIT_FAILED: "the server could not initialize its local panel",
                     }.get(code, f"the server exited (code {code})")
                     raise OSError(reason)
             else:
@@ -921,7 +950,7 @@ def stop():
     elif result:
         print("The panel is stopped")
     else:
-        print("The panel did not release its port before the timeout.", file=sys.stderr)
+        print("Could not confirm that the recorded panel port is free.", file=sys.stderr)
         return 1
     return 0
 

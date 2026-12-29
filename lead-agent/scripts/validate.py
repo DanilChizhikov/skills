@@ -324,24 +324,29 @@ class StateAndRestartTests(Case):
 
     def test_halt_waits_for_real_port_readiness_and_reports_timeout(self):
         state = {"port": 42, "key": "synthetic"}
-        with mock.patch.object(monitor, "ask_server", return_value="stopping"), \
+        with mock.patch.object(monitor, "ask_server", side_effect=["0" * 16, "stopping"]), \
                 mock.patch.object(monitor, "port_available", side_effect=[False, True]) as probe, \
                 mock.patch.object(monitor.time, "sleep"):
             self.assertIs(monitor.halt(state), True)
             self.assertEqual(probe.call_count, 2)
-        with mock.patch.object(monitor, "ask_server", return_value="stopping"), \
+        with mock.patch.object(monitor, "ask_server", side_effect=["0" * 16, "stopping"]), \
                 mock.patch.object(monitor, "port_available", return_value=False) as probe, \
                 mock.patch.object(monitor.time, "monotonic", side_effect=[0.0, monitor.PORT_RELEASE_SECONDS]):
             self.assertIs(monitor.halt(state), False)
             self.assertEqual(probe.call_count, 1)
-        with mock.patch.object(monitor, "ask_server", return_value=None):
+        with mock.patch.object(monitor, "ask_server", return_value=None), \
+                mock.patch.object(monitor, "port_available", return_value=True):
             self.assertIsNone(monitor.halt(state))
+        with mock.patch.object(monitor, "ask_server", return_value=None) as ask, \
+                mock.patch.object(monitor, "port_available", return_value=False):
+            self.assertIs(monitor.halt(state), False)
+            ask.assert_called_once_with(state)
 
     def test_start_refuses_to_launch_replacement_if_previous_port_stays_owned(self):
         state = {"port": 42, "key": "synthetic"}
         with mock.patch.object(monitor, "load_state", return_value=state), \
-                mock.patch.object(monitor, "ask_server", return_value="old-build"), \
-                mock.patch.object(monitor, "build_id", return_value="new-build"), \
+                mock.patch.object(monitor, "ask_server", return_value="0" * 16), \
+                mock.patch.object(monitor, "build_id", return_value="1" * 16), \
                 mock.patch.object(monitor, "halt", return_value=False), \
                 mock.patch.object(monitor, "register"), \
                 mock.patch.object(monitor, "launch") as launch, \
@@ -349,6 +354,37 @@ class StateAndRestartTests(Case):
             self.assertEqual(monitor.start(42, False), 1)
             launch.assert_not_called()
             self.assertIn("previous panel did not release", "".join(call.args[0] for call in errors.write.call_args_list))
+
+
+    def test_unresponsive_recorded_port_refuses_new_panel_and_preserves_state(self):
+        state = {"port": 42, "key": "synthetic"}
+        monitor.save_state("server.json", state)
+        with mock.patch.object(monitor, "ask_server", return_value=None), \
+                mock.patch.object(monitor, "port_available", return_value=False), \
+                mock.patch.object(monitor, "register"), \
+                mock.patch.object(monitor, "launch") as launch, \
+                mock.patch("sys.stderr") as errors:
+            self.assertEqual(monitor.start(42, False), 1)
+            launch.assert_not_called()
+            self.assertIn("could not be authenticated", "".join(call.args[0] for call in errors.write.call_args_list))
+        self.assertEqual(monitor.load_state("server.json", {}), state)
+
+    def test_failed_asset_initialization_closes_listener_and_does_not_retry_bind(self):
+        closed = []
+        original_close = monitor.Server.server_close
+
+        def close(server):
+            original_close(server)
+            closed.append(server.socket.fileno())
+
+        with mock.patch.object(monitor.Server, "server_close", close), \
+                mock.patch.object(monitor, "build_id", side_effect=OSError("synthetic asset read failure")) as build, \
+                mock.patch("sys.stderr") as errors:
+            self.assertEqual(monitor.serve(0, True), monitor.START_INIT_FAILED)
+            self.assertEqual(build.call_count, 1)
+            self.assertEqual(closed, [-1])
+            self.assertIn("Could not initialize", "".join(call.args[0] for call in errors.write.call_args_list))
+        self.assertIsNone(monitor.load_state("server.json", None))
 
 
 class ServerTests(Case):

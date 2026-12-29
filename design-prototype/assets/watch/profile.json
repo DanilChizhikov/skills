@@ -10,13 +10,17 @@
     "watchOS",
     "Wear OS"
   ],
-  "width": 220,
-  "height": 260,
-  "colors": {
-    "a": "#ccff48",
-    "bg": "#08090b",
-    "ink": "#ffffff",
-    "paper": "#212427"
-  },
+  "width": 208,
+  "height": 248,
+  "sizes": [
+    [
+      208,
+      248
+    ],
+    [
+      240,
+      240
+    ]
+  ],
   "itemCount": 3
 }

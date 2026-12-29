@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1]
+
+### Fixed
+
+- The `lead-agent` panel now retries transient Windows sharing violations when atomically saving its connection state, preserving the previous state until publication succeeds.
+- Stopping or restarting the panel waits for its local port to become reusable and reports a failure if the port remains occupied. A recorded but unresponsive panel is not replaced automatically.
+- Panel startup distinguishes listener binding, local asset initialization, and state publication failures, with clearer diagnostics.
+
 ## [0.2.0]
 
 ### Added

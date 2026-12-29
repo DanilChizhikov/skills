@@ -31,6 +31,10 @@ PORT = 47615
 HISTORY = 7 * 86400          # runs older than this are not listed
 QUIET = 30 * 60              # a log without new lines for this long counts as stopped
 IDLE_EXIT = 3 * 3600         # a background server without viewers stops after this
+STATE_REPLACE_SECONDS = 2.0
+PORT_RELEASE_SECONDS = 5.0
+START_BIND_FAILED = 2
+START_STATE_FAILED = 3
 STATUSES = {"queued", "running", "review", "accepted", "blocked", "retired"}
 ROW = re.compile(r"(?:^[+\s]*|['\"`])\|((?:[^|\n]{0,600}\|){7})", re.M)
 REPORT = re.compile(r"^[\s*#-]*(Result|Files|Checks|Open)[*\s]*:[*\s]*(.*)$", re.I)
@@ -614,9 +618,31 @@ def save_state(name, value):
     folder = state_dir()
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     temporary = folder / (name + "." + secrets.token_hex(4))
-    with open(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as file:
-        json.dump(value, file)
-    os.replace(temporary, folder / name)
+    # Windows readers can temporarily deny replacement of an existing state
+    # file. Keep the old state intact and retry only a bounded sharing failure.
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with open(descriptor, "w", encoding="utf-8") as file:
+            json.dump(value, file)
+        deadline = time.monotonic() + STATE_REPLACE_SECONDS
+        while True:
+            try:
+                os.replace(temporary, folder / name)
+                return
+            except PermissionError as error:
+                if getattr(error, "winerror", None) not in (5, 32, 33):
+                    raise
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise
+                time.sleep(min(0.025, remaining))
+    finally:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            # Preserve the actual write/replace error if the filesystem also
+            # temporarily refuses to remove this private scratch file.
+            pass
 
 
 def registered():
@@ -761,17 +787,31 @@ def ask_server(state, path="/health", method="GET"):
         return None
 
 
-def halt(state):
-    """Stop the server and wait until it frees the port, so that the next one can take it and links keep working."""
-    if not ask_server(state, "/stop", "POST"):
+def port_available(port):
+    """Prove the port can actually be bound and listened on with the panel's socket policy."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            if Server.allow_reuse_address:
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            probe.bind(("127.0.0.1", port))
+            probe.listen(1)
+        return True
+    except OSError:
         return False
-    for _ in range(50):
-        try:
-            socket.create_connection(("127.0.0.1", state["port"]), timeout=0.5).close()
-        except OSError:
-            break
-        time.sleep(0.1)
-    return True
+
+
+def halt(state):
+    """Return None for no authenticated server, False for a release timeout, or True when reusable."""
+    if not ask_server(state, "/stop", "POST"):
+        return None
+    deadline = time.monotonic() + PORT_RELEASE_SECONDS
+    while True:
+        if port_available(state["port"]):
+            return True
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        time.sleep(min(0.1, remaining))
 
 
 def address(state):
@@ -781,11 +821,20 @@ def address(state):
 def serve(port, background):
     key = load_state("server.json", {}).get("key") or secrets.token_urlsafe(24)
     try:
-        server = Server(port, key)
+        try:
+            server = Server(port, key)
+        except OSError:
+            server = Server(0, key)     # the usual port is taken
     except OSError:
-        server = Server(0, key)     # the usual port is taken
+        print("Could not bind the local panel listener.", file=sys.stderr)
+        return START_BIND_FAILED
     state = dict(port=server.server_port, key=key, launch=os.environ.get("LEAD_AGENT_LAUNCH"))
-    save_state("server.json", state)
+    try:
+        save_state("server.json", state)
+    except OSError:
+        server.server_close()
+        print("Could not publish the local panel state.", file=sys.stderr)
+        return START_STATE_FAILED
 
     def housekeeping():
         while not server.closing:
@@ -831,7 +880,8 @@ def start(port, show):
     try:
         register()
         if running and running != build_id():       # the skill was updated
-            halt(state)
+            if halt(state) is not True:
+                raise OSError("the previous panel did not release its port")
             running = None
         if not running:
             state_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -842,8 +892,13 @@ def start(port, show):
                 state = load_state("server.json", {})
                 if state.get("launch") == mark and ask_server(state):
                     break
-                if process.poll() is not None:
-                    raise OSError("the server exited")
+                code = process.poll()
+                if code is not None:
+                    reason = {
+                        START_BIND_FAILED: "the server could not bind its loopback listener",
+                        START_STATE_FAILED: "the server could not publish its local state",
+                    }.get(code, f"the server exited (code {code})")
+                    raise OSError(reason)
             else:
                 raise OSError("the server did not answer")
     except OSError as error:
@@ -860,10 +915,14 @@ def start(port, show):
 
 def stop():
     state = load_state("server.json", {})
-    if not state.get("port") or not halt(state):
+    result = halt(state) if state.get("port") else None
+    if result is None:
         print("The panel is not running")
-    else:
+    elif result:
         print("The panel is stopped")
+    else:
+        print("The panel did not release its port before the timeout.", file=sys.stderr)
+        return 1
     return 0
 
 
